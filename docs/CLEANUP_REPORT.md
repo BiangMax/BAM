@@ -101,4 +101,26 @@ dotnet test BAM.slnx -c Release --no-build --no-restore
 
 保留 `artifacts/screenshots/`、`test-results/`、`phase-3/`，它们是报告引用的唯一验收证据。项目体积由 232 MB 降至 67 MB，`artifacts` 现为 3.2 MB。
 
+同日 14:57 第二轮清理，删除以下五项（均为可再生成的临时产物，无文档依赖）：
+
+| 删除项 | 体积 | 说明 |
+|---|---|---|
+| `src/BAM.Desktop/bin/verification/` | 7.5 MB | 0.1.0 → 0.1.1 升级验证用的隔离版构建随附产物，需要时用 `-p:EnableBamVerification=true` 重建 |
+| `.local/release-step-c2b4661b…/` | 34 字节 | 旧发布步骤留下的占位文件（ZIP 只有 34 字节） |
+| `.local/dotnet/` | 157 KB | dotnet CLI 的 sentinel 缓存，首次运行自动重建 |
+| `.local/commit-*.txt` | 6 KB | 提交信息临时文件 |
+| `.local/startup-batch-nuget.config` | 1 KB | 一次性 NuGet 配置，无引用 |
+
+保留 `.local/` 其余内容（`installations.json`、`live-emulator-*.json`、`Verify-*.ps1`、`reviews/`、`dashboard-*.png` 等），它们是唯一副本的真实环境与验收记录。
+
+### 临时文件的新约定
+
+从 14:56 起，临时文件、验证产物、打包输出和一次性夹具一律放在**仓库外**的同级目录 `../BAM-Test-Temp/<用途>-<时间戳>/`（本机即 `C:\Codex_Workspace\Windows-Application-Dev\BAM-Test-Temp`），用完可整目录删除。理由：
+
+- 它在任何 Git 仓库之外，不会被误提交，也不会让 `git status` 出现噪声；
+- 与 `.local/` 分离，避免把一次性产物混进需要保留的真实环境清单与验收记录；
+- 删除时不需要判断哪些文件还有引用，整个目录都是可丢弃的。
+
+`BAM-Test-Temp/README.md` 写了同样的约定，`AGENTS.md` 也已列为硬约定。
+
 相关：[架构](ARCHITECTURE.md) · [实施与验证记录](plans/MVP.md) · [统一待办](BACKLOG.md)
