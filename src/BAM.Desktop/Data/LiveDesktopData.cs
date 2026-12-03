@@ -169,7 +169,15 @@ internal sealed class LiveDesktopData(ProgramMonitor monitor, InstallationCatalo
         var previousWorker = script.Identity ?? Frame?.Programs
             .FirstOrDefault(item => ReferenceEquals(item.Installation, program))?.Worker?.Identity;
         var pending = new LaunchNotice(program, previousWorker, Frame);
-        SetNotice($"{script.Name} · 正在处理操作");
+        var verb = action switch
+        {
+            ProgramAction.Start or ProgramAction.StartWithEmulator => "正在启动",
+            ProgramAction.Restart => "正在重启",
+            ProgramAction.Close or ProgramAction.CloseWithEmulator => "正在关闭",
+            ProgramAction.Force => "正在强制结束",
+            _ => "正在处理操作"
+        };
+        SetNotice($"{script.Name} · {verb}");
         var revision = _noticeRevision;
         var result = await Task.Run(() => monitor.ExecuteAsync(program, action, script.Identity, script.WindowHandle, token,
             confirmedEntry, confirmedEmulator), token);

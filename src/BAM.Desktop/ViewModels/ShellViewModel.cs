@@ -278,25 +278,25 @@ internal sealed partial class ShellViewModel : ObservableObject
             await _live.ExecuteAsync(script, ProgramAction.Force);
     }
 
+    /// <summary>启动是可逆操作，直接执行；只有重启会关闭正在运行的实例，才需要确认。</summary>
+    internal static bool StartNeedsConfirmation(ProgramAction action, bool hasRunningInstance) =>
+        action == ProgramAction.Restart && hasRunningInstance;
+
     private async Task Launch(ScriptItem script, ProgramAction action)
     {
-        if (_live is null || script.Installation is not { } program || script.EffectiveEntry is not { } entry) return;
-        var label = action == ProgramAction.Restart ? "重启软件" : "启动软件";
-        var notice = program.Kind == ProgramKind.Maa
-            ? "MAA 可能按原配置自动运行游戏任务并启动模拟器。"
-            : "软件启动后可能按原配置自动执行任务。";
-        var details = $"启动目标　{entry.TargetPath}\n工作目录　{entry.WorkingDirectory}\n参数　{(entry.Arguments.Length == 0 ? "—" : entry.Arguments)}";
-        if (action == ProgramAction.Restart && script.Identity is { } old)
-            details = $"将关闭　{old.ImagePath}（PID {old.Pid}）\n" + details;
-        if (action == ProgramAction.StartWithEmulator && program.Emulator is { } emulator)
-            details = DescribeLaunch("模拟器", emulator.Entry) + $"\n等待 {emulator.WaitSeconds} 秒后启动软件。\n\n" + details;
-        if (await Confirm(label, $"继续{label[..2]}「{script.Name}」？{notice}\n{PermissionLabel}。Windows 可能请求此目标的权限。\n\n{details}", label))
-            await _live.ExecuteAsync(script, action, entry);
+        if (_live is null || script.Installation is null || script.EffectiveEntry is not { } entry) return;
+        // 启动是可逆操作：结果直接显示在底栏，不再每次弹确认框。
+        // 重启会先关闭正在运行的实例，仍然需要确认。
+        if (StartNeedsConfirmation(action, script.Identity is not null) && script.Identity is { } old)
+        {
+            var details = $"将关闭　{old.ImagePath}（PID {old.Pid}）\n启动目标　{entry.TargetPath}\n" +
+                $"工作目录　{entry.WorkingDirectory}\n参数　{(entry.Arguments.Length == 0 ? "—" : entry.Arguments)}";
+            if (!await Confirm("重启软件", $"重启「{script.Name}」会先关闭当前实例，再按原配置启动。" +
+                $"正在执行的任务可能中断。\n{PermissionLabel}。Windows 可能请求此目标的权限。\n\n{details}", "重启软件"))
+                return;
+        }
+        await _live.ExecuteAsync(script, action, entry);
     }
-
-    private static string DescribeLaunch(string label, LaunchEntry entry) =>
-        $"{label}　{entry.TargetPath}{(entry.RunAs ? "（请求管理员权限）" : "")}\n" +
-        $"工作目录　{entry.WorkingDirectory}\n参数　{(entry.Arguments.Length == 0 ? "—" : entry.Arguments)}";
 
     private static async Task<bool> Confirm(string title, string content, string affirmative, bool scrollable = false)
     {
