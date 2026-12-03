@@ -163,6 +163,8 @@ pwsh -File scripts/Test-Desktop.ps1 -Output VerificationEmpty
 
 升级注意：`settings.json` 字段向后兼容，新增的批量间隔默认为不等待。界面偏好写入新增的 `overview-state.json`；回退到 0.1.0 会忽略该文件，界面回到默认布局，安装记录、配对和设置不受影响。
 
+升级路径用新增的夹具 `scripts/Test-ReleaseUpgrade.ps1` 复验：`v0.1.0` 标签构建的隔离版写入设置和配对，0.1.1 隔离版读到原值并生成 `.bak`，`installations.json` 与配对、监控目标字节不变；把配置换回旧快照后 0.1.0 仍能打开。两版都用 `EnableBamVerification=true` 构建，脚本从 exe 读取版本号，下次换版本不必改脚本。
+
 ### 三个模拟器的资源监控
 
 分别从 MaaEnd、MAA、BBchannel 卡片的「设置模拟器监控」或已有的占用行打开监控配置。为每组指定其实际实例进程的完整 EXE，必要时填入多开器中对应的实例编号，还可增选一个已确认的进程。监控配置与启动入口独立，MAA 自己启动的模拟器使用同样的采样路径。指标仍是所选进程的 CPU 和工作集。
