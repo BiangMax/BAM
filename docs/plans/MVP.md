@@ -157,7 +157,9 @@ pwsh -File scripts/Test-Desktop.ps1 -Output VerificationEmpty
 
 `v0.1.1` 指向 `5051b53`。标签流水线 `47045294057` 的 `verify` 与 `package-release` 全部通过，草稿资产数量与大小校验、下载摘要比对均通过后转为正式发布。[正式发布](https://github.com/BiangMax/BAM/releases/tag/v0.1.1) · [标签流水线](https://github.com/BiangMax/BAM/actions/runs/47045294057)
 
-公开资产为 ZIP 与同名 `.sha256`。GitHub 对 ZIP 计算的 SHA-256 为 `ee31bb3413290987ab7f59252ad5c0b72d8de71ea8f8b0e7ce379fa89a4cccdd`，与随附校验文件首列一致，说明校验文件与上传包配对。本机通过代理重新完整下载 ZIP 时连接反复中断，未完成端到端二次下载核对；该项依赖 GitHub 摘要与 CI 内的下载比对，留待网络稳定时补做。
+公开资产为 ZIP 与同名 `.sha256`。GitHub 对 ZIP 计算的 SHA-256 为 `ee31bb3413290987ab7f59252ad5c0b72d8de71ea8f8b0e7ce379fa89a4cccdd`，与随附校验文件首列一致。所有者随后自行从 GitHub 下载该 ZIP，本机实算 SHA-256 同为 `ee31bb34…4cccdd`、大小 74,448,251 字节，与随附文件一致，端到端核对完成。此前经沙箱代理重新下载时连接反复中断；以后直连或默认代理下载不动的大文件改走本机 7897 代理。
+
+打包预检目录 `.local/release-0.1.1-check`（442 MB）在核对后删除。它只是本次打包的脚手架，`Publish-Portable.ps1` 要求输出目录不存在，留着也不能复用。下次打包仍约 25 秒，因为耗时依赖 `%USERPROFILE%\.nuget\packages` 的全局包缓存（约 489 MB，保留未动），而不是项目内的临时目录。
 
 升级注意：`settings.json` 字段向后兼容，新增的批量间隔默认为不等待。界面偏好写入新增的 `overview-state.json`；回退到 0.1.0 会忽略该文件，界面回到默认布局，安装记录、配对和设置不受影响。
 
