@@ -2,7 +2,7 @@
 
 **产品定位**　BAM 是面向 Windows 11 x64 的游戏自动化脚本管理器。用户从总览手动启动和查看 MaaEnd、MAA、BBchannel 及其模拟器。界面保持清晰好看，常驻托盘保持低开销。脚本内部配置、游戏任务与更新由原工具负责。
 
-**当前基线**　Phase 3 的检查点为 `phase-3-complete`。Alpha 2 已公开预发布，三组批量启动、配对倒计时和三组模拟器资源采样满足已验的日用需求。Release 构建零警告、零错误，134 项常规测试通过，4 项按条件跳过，隔离桌面烟测通过。公开 ZIP 的干净系统实测另有待办。[实施与验证记录](plans/MVP.md) · [统一待办](BACKLOG.md) · [Alpha 2 发布](https://github.com/BiangMax/BAM/releases/tag/v0.1.0-alpha.2)
+**当前基线**　Phase 3 的检查点为 `phase-3-complete`，`0.1.1` 已公开。三组批量启动、配对倒计时和三组模拟器资源采样满足已验的日用需求；本版补齐卡片排序、可配置的组间间隔、托盘结果提示、自选批量脚本和界面偏好记忆。Release 构建零警告、零错误，190 项常规测试通过，5 项按条件跳过，隔离桌面烟测通过。公开 ZIP 的干净系统实测另有待办。[实施与验证记录](plans/MVP.md) · [统一待办](BACKLOG.md) · [0.1.1 发布](https://github.com/BiangMax/BAM/releases/tag/v0.1.1)
 
 ## 稳定版范围
 

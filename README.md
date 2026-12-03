@@ -4,7 +4,7 @@
 
 BAM（Biang Automation Manager，Biang 自动化管理器）是面向 Windows 11 x64 的游戏自动化脚本管理器。在一个界面配置、启动和查看 MaaEnd、MAA、BBchannel 及其模拟器。各工具沿用自己的界面、配置、游戏任务和更新机制。
 
-> **0.1.0 发行说明。** 本版加入可随进程观测更新的批量启动结果。[发行说明与升级回退](docs/releases/v0.1.0.md) · [稳定版路线](docs/ROADMAP.md)
+> **0.1.1 发行说明。** 本版加入可记忆的界面偏好、自选批量脚本、可配置的组间间隔和托盘结果提示。[发行说明与升级回退](docs/releases/v0.1.1.md) · [稳定版路线](docs/ROADMAP.md)
 
 ## 下载
 
