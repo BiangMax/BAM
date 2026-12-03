@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Data;
 using BAM.Core;
 using BAM.Desktop.Data;
+using BAM.Desktop.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -14,6 +15,7 @@ internal sealed partial class LogsViewModel : ObservableObject
     private const string AllLevels = "全部级别";
     private const string ErrorLevel = "错误";
     private readonly IDesktopData _data;
+    private readonly OverviewState? _state;
     private readonly List<LogEntry> _entries;
     private readonly Dictionary<string, Guid> _sourceIds = new(StringComparer.Ordinal);
     private IReadOnlyList<LogEntry> _snapshot;
@@ -25,12 +27,17 @@ internal sealed partial class LogsViewModel : ObservableObject
     [ObservableProperty] private LogEntry? _selected;
     [ObservableProperty] private string? _copyNotice;
 
-    public LogsViewModel(IDesktopData data)
+    public LogsViewModel(IDesktopData data, OverviewState? state = null)
     {
         _data = data;
+        _state = state;
         _snapshot = data.Logs;
         _entries = new(data.Logs.Take(ProgramEventHistory.Capacity));
         Sources = BuildSources();
+        // 恢复上次的筛选；直接写字段，避免启动时把同一份状态再写一遍。
+        if (state is { LogSource: { } savedSource } && Sources.Contains(savedSource)) _source = savedSource;
+        if (state is { LogLevel: { } savedLevel } && Levels.Contains(savedLevel)) _level = savedLevel;
+        _follow = state?.LogFollow ?? true;
         Entries = new ListCollectionView(_entries) { Filter = item => Matches((LogEntry)item) };
         Selected = (LogEntry?)Entries.CurrentItem;
         if (data is LiveDesktopData live) live.Updated += (_, _) => UpdateLive();
@@ -107,9 +114,24 @@ internal sealed partial class LogsViewModel : ObservableObject
         OnPropertyChanged(nameof(EmptyLabel));
     }
 
-    partial void OnSourceChanged(string value) => Refresh();
-    partial void OnLevelChanged(string value) => Refresh();
+    partial void OnSourceChanged(string value)
+    {
+        Refresh();
+        if (_state is not null) _state.LogSource = value;
+    }
+
+    partial void OnLevelChanged(string value)
+    {
+        Refresh();
+        if (_state is not null) _state.LogLevel = value;
+    }
+
     partial void OnQueryChanged(string value) => Refresh();
+
+    partial void OnFollowChanged(bool value)
+    {
+        if (_state is not null) _state.LogFollow = value;
+    }
     partial void OnSelectedChanged(LogEntry? value)
     {
         CopyNotice = null;

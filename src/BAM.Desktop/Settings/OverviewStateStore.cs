@@ -9,6 +9,9 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
     private readonly HashSet<Guid> _paired = [.. document.Paired ?? []];
     private bool _showMemoryChart = document.ShowMemoryChart;
     private Guid[] _batchSelection = [.. document.BatchSelection ?? []];
+    private string? _logSource = document.LogSource;
+    private string? _logLevel = document.LogLevel;
+    private bool _logFollow = document.LogFollow;
 
     public OverviewStateStore Store { get; } = store;
     public bool IsPaired(Guid id) => _paired.Contains(id);
@@ -42,8 +45,44 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
         Save();
     }
 
-    private void Save() => _ = Store.QueueSave(
-        new(OverviewStateStore.SchemaVersion, _paired.ToArray(), _showMemoryChart, _batchSelection));
+    /// <summary>运行日志页的来源筛选。null 表示全部来源。</summary>
+    public string? LogSource
+    {
+        get => _logSource;
+        set
+        {
+            if (_logSource == value) return;
+            _logSource = value;
+            Save();
+        }
+    }
+
+    /// <summary>运行日志页的级别筛选。null 表示全部级别。</summary>
+    public string? LogLevel
+    {
+        get => _logLevel;
+        set
+        {
+            if (_logLevel == value) return;
+            _logLevel = value;
+            Save();
+        }
+    }
+
+    /// <summary>运行日志页是否跟随最新记录。</summary>
+    public bool LogFollow
+    {
+        get => _logFollow;
+        set
+        {
+            if (_logFollow == value) return;
+            _logFollow = value;
+            Save();
+        }
+    }
+
+    private void Save() => _ = Store.QueueSave(new(OverviewStateStore.SchemaVersion, _paired.ToArray(),
+        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow));
 }
 
 /// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
@@ -125,4 +164,5 @@ internal sealed class OverviewStateStore(string? file = null, bool sessionOnly =
 }
 
 internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null,
-    bool ShowMemoryChart = false, IReadOnlyList<Guid>? BatchSelection = null);
+    bool ShowMemoryChart = false, IReadOnlyList<Guid>? BatchSelection = null,
+    string? LogSource = null, string? LogLevel = null, bool LogFollow = true);
