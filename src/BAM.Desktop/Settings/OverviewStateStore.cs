@@ -13,6 +13,7 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
     private string? _logLevel = document.LogLevel;
     private bool _logFollow = document.LogFollow;
     private Guid? _scriptSelection = document.ScriptSelection;
+    private string? _lastPage = document.LastPage;
 
     public OverviewStateStore Store { get; } = store;
     public bool IsPaired(Guid id) => _paired.Contains(id);
@@ -94,8 +95,20 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
         }
     }
 
+    /// <summary>上次停留的页面名称。null 表示还没记录。</summary>
+    public string? LastPage
+    {
+        get => _lastPage;
+        set
+        {
+            if (_lastPage == value) return;
+            _lastPage = value;
+            Save();
+        }
+    }
+
     private void Save() => _ = Store.QueueSave(new(OverviewStateStore.SchemaVersion, _paired.ToArray(),
-        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow, _scriptSelection));
+        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow, _scriptSelection, _lastPage));
 }
 
 /// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
@@ -178,4 +191,5 @@ internal sealed class OverviewStateStore(string? file = null, bool sessionOnly =
 
 internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null,
     bool ShowMemoryChart = false, IReadOnlyList<Guid>? BatchSelection = null,
-    string? LogSource = null, string? LogLevel = null, bool LogFollow = true, Guid? ScriptSelection = null);
+    string? LogSource = null, string? LogLevel = null, bool LogFollow = true, Guid? ScriptSelection = null,
+    string? LastPage = null);

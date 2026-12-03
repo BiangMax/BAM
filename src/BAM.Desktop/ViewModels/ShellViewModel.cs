@@ -54,7 +54,13 @@ internal sealed partial class ShellViewModel : ObservableObject
             new("运行日志", SymbolRegular.DocumentText24, logs),
             new("设置", SymbolRegular.Settings24, settings)
         ];
-        _selected = Navigation[0];
+        // 回到上次停留的页面；直接写字段，避免启动时把同一份状态再写一遍。
+        _selected = Navigation.FirstOrDefault(item => item.Label == state?.LastPage) ?? Navigation[0];
+    }
+
+    partial void OnSelectedChanged(NavigationItem value)
+    {
+        if (_state is not null && value is not null) _state.LastPage = value.Label;
     }
 
     public IReadOnlyList<NavigationItem> Navigation { get; }

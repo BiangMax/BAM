@@ -169,6 +169,43 @@ public sealed class OverviewStateTests : IDisposable
         Assert.Equal("MaaEnd", model.Selected?.Name);
     }
 
+    [Fact]
+    public async Task LastPageSurvivesReload()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var model = NewShell(new OverviewState(store, await store.LoadAsync(Cancellation)));
+        Assert.Equal("总览", model.Selected.Label);
+
+        model.Selected = model.Navigation[2];
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        var next = NewShell(new OverviewState(reopened, await reopened.LoadAsync(Cancellation)));
+
+        Assert.Equal("运行日志", next.Selected.Label);
+    }
+
+    [Fact]
+    public async Task UnknownRememberedPageFallsBackToOverview()
+    {
+        var store = new OverviewStateStore(StateFile);
+        await store.QueueSave(new(OverviewStateStore.SchemaVersion, LastPage: "已移除的页面"));
+        await store.FlushAsync();
+
+        var model = NewShell(new OverviewState(store, await store.LoadAsync(Cancellation)));
+
+        Assert.Equal("总览", model.Selected.Label);
+    }
+
+    private ShellViewModel NewShell(OverviewState state)
+    {
+        var settings = new SettingsViewModel(
+            new SettingsStore(false, Path.Combine(_directory.FullName, "settings.json"), sessionOnly: true),
+            new DesktopPreferences(), null, true, false);
+        return new ShellViewModel(Data(), new DashboardViewModel(Data()), new ScriptsViewModel(Data()),
+            new LogsViewModel(Data()), settings, state);
+    }
+
     private static IDesktopData Data() =>
         new StateData(Script(MaaEndId, "MaaEnd", ProgramKind.MaaEnd), Script(ChannelId, "BBchannel", ProgramKind.BBchannel));
 
