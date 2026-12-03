@@ -1,0 +1,130 @@
+using System.IO;
+using BAM.Core;
+using BAM.Desktop.Data;
+using BAM.Desktop.Settings;
+using BAM.Desktop.ViewModels;
+using Wpf.Ui.Controls;
+using Xunit;
+
+namespace BAM.Desktop.Tests;
+
+public sealed class OverviewStateTests : IDisposable
+{
+    private static readonly Guid MaaEndId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid ChannelId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("BamOverviewTests-");
+    private string StateFile => Path.Combine(_directory.FullName, "overview-state.json");
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task PairingSwitchSurvivesReload()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var model = NewModel(store, await store.LoadAsync(Cancellation));
+        model.Cards[0].PairEnabled = true;
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        Assert.True(new OverviewState(reopened, await reopened.LoadAsync(Cancellation)).IsPaired(MaaEndId));
+    }
+
+    [Fact]
+    public async Task TurningPairingOffIsAlsoRemembered()
+    {
+        var store = new OverviewStateStore(StateFile);
+        await store.QueueSave(new(OverviewStateStore.SchemaVersion, new[] { MaaEndId }));
+        await store.FlushAsync();
+        var model = NewModel(store, await store.LoadAsync(Cancellation));
+        Assert.True(model.Cards[0].PairEnabled);
+
+        model.Cards[0].PairEnabled = false;
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        Assert.False(new OverviewState(reopened, await reopened.LoadAsync(Cancellation)).IsPaired(MaaEndId));
+    }
+
+    [Fact]
+    public void RestoringPairingDoesNotWriteTheFile()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var model = NewModel(store, new(OverviewStateStore.SchemaVersion, new[] { MaaEndId }));
+
+        Assert.True(model.Cards[0].PairEnabled);
+        Assert.False(File.Exists(StateFile));
+    }
+
+    [Fact]
+    public void CardWithoutInstallationKeepsTheSwitchOff()
+    {
+        var model = new DashboardViewModel(new StateData(
+            new ScriptItem("演示", "游戏", "版本未知", SymbolRegular.Apps24, Tone.Neutral, ProcessState.Stopped,
+                GameTaskState.Unsupported, "", "", "—", "")));
+
+        Assert.False(model.Cards[0].PairEnabled);
+        model.Cards[0].PairEnabled = true;
+        Assert.True(model.Cards[0].PairEnabled);
+    }
+
+    [Fact]
+    public async Task CorruptFileFallsBackToDefaults()
+    {
+        await File.WriteAllTextAsync(StateFile, "{ not json", Cancellation);
+
+        var document = await new OverviewStateStore(StateFile).LoadAsync(Cancellation);
+
+        Assert.Empty(document.Paired ?? []);
+    }
+
+    [Fact]
+    public async Task SessionOnlyStoreNeverWrites()
+    {
+        var store = new OverviewStateStore(StateFile, sessionOnly: true);
+        var model = NewModel(store, await store.LoadAsync(Cancellation));
+        model.Cards[0].PairEnabled = true;
+
+        await store.FlushAsync();
+
+        Assert.False(File.Exists(StateFile));
+    }
+
+    [Fact]
+    public async Task UnknownSchemaVersionIsNotOverwritten()
+    {
+        await File.WriteAllTextAsync(StateFile, """{"SchemaVersion":9,"Paired":[]}""", Cancellation);
+        var store = new OverviewStateStore(StateFile);
+        var model = NewModel(store, await store.LoadAsync(Cancellation));
+
+        model.Cards[0].PairEnabled = true;
+        await store.FlushAsync();
+
+        Assert.Contains("\"SchemaVersion\":9", await File.ReadAllTextAsync(StateFile, Cancellation));
+    }
+
+    private DashboardViewModel NewModel(OverviewStateStore store, OverviewStateDocument document) =>
+        new(new StateData(
+            Script(MaaEndId, "MaaEnd", ProgramKind.MaaEnd),
+            Script(ChannelId, "BBchannel", ProgramKind.BBchannel)), null, new OverviewState(store, document));
+
+    private static ScriptItem Script(Guid id, string name, ProgramKind kind)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), name);
+        var target = Path.Combine(folder, $"{name}.exe");
+        var program = new ProgramInstallation(id, name, kind,
+            new LaunchEntry(Path.Combine(folder, $"{name}.lnk"), target, folder, ""), folder, [target]);
+        return new ScriptItem(name, "游戏", "版本未知", SymbolRegular.Apps24, Tone.Success, ProcessState.Stopped,
+            GameTaskState.Unsupported, folder, folder, "—", "") { Installation = program };
+    }
+
+    public void Dispose() => _directory.Delete(recursive: true);
+
+    private sealed class StateData(params ScriptItem[] scripts) : IDesktopData
+    {
+        public bool IsDemo => true;
+        public bool HasResourceSource => false;
+        public IReadOnlyList<ScriptItem> Scripts { get; } = scripts;
+        public IReadOnlyList<LogEntry> Logs => [];
+        public string? GetLogSourceNotice(string source) => null;
+        public ResourceFrame? ReadResources(DateTimeOffset time) => null;
+    }
+}

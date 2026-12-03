@@ -10,6 +10,7 @@ internal sealed partial class DashboardViewModel : ObservableObject
 {
     private readonly IDesktopData _data;
     private readonly ScriptOrder? _order;
+    private readonly OverviewState? _state;
     private DateTimeOffset? _lastSample;
     private ProgramFrame? _lastFrame;
 
@@ -24,12 +25,13 @@ internal sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _memory = "—";
     [ObservableProperty] private string _chartDetail = "暂无资源样本";
 
-    public DashboardViewModel(IDesktopData data, ScriptOrder? order = null)
+    public DashboardViewModel(IDesktopData data, ScriptOrder? order = null, OverviewState? state = null)
     {
         _data = data;
         _order = order;
+        _state = state;
         _isDetecting = data is LiveDesktopData { Frame: null, DetectionIssue: null };
-        Cards = Arrange(data.Scripts.Select(script => new ScriptCardViewModel(script)));
+        Cards = Arrange(data.Scripts.Select(CreateCard));
         RecentEvents = data.Logs.Take(3).ToArray();
         SampleLabel = data.HasResourceSource ? "等待采样" : "暂无采样";
         ChartDetail = data.HasResourceSource ? "等待资源样本" : "接入进程采样后可查看资源曲线";
@@ -159,6 +161,21 @@ internal sealed partial class DashboardViewModel : ObservableObject
         _ => 2
     };
 
+    // 记忆的配对开关在建卡时直接写入字段，不触发保存；之后的变化才落盘。
+    private ScriptCardViewModel CreateCard(ScriptItem script)
+    {
+        var card = new ScriptCardViewModel(script);
+        if (script.Installation is not { } program) return card;
+        card.PairEnabled = _state?.IsPaired(program.Id) ?? false;
+        card.PairingChanged += OnPairingChanged;
+        return card;
+    }
+
+    private void OnPairingChanged(ScriptCardViewModel card)
+    {
+        if (card.Script.Installation is { } program) _state?.SetPaired(program.Id, card.PairEnabled);
+    }
+
     private void UpdateLive(LiveDesktopData live)
     {
         DetectionIssue = live.DetectionIssue;
@@ -174,7 +191,7 @@ internal sealed partial class DashboardViewModel : ObservableObject
         var next = new List<ScriptCardViewModel>();
         foreach (var (item, status) in live.Scripts.Zip(frame.Programs))
         {
-            if (!cards.TryGetValue(item.Installation!.Id, out var card)) card = new(item);
+            if (!cards.TryGetValue(item.Installation!.Id, out var card)) card = CreateCard(item);
             card.Script = item;
             card.Update(new(status.Cpu, status.PrivateWorkingSetMiB, status.Uptime));
             next.Add(card);
@@ -245,6 +262,11 @@ internal sealed partial class ScriptCardViewModel(ScriptItem script) : Observabl
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CpuHint), nameof(MemoryHint), nameof(UptimeHint), nameof(EmulatorCpu), nameof(EmulatorMemory), nameof(CanPrimary), nameof(PrimaryLabel))]
     private ScriptItem _script = script;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanPrimary))] private bool _pairEnabled;
+
+    /// <summary>用户切换配对启动开关时触发，由总览保存记忆。</summary>
+    public event Action<ScriptCardViewModel>? PairingChanged;
+    partial void OnPairEnabledChanged(bool value) => PairingChanged?.Invoke(this);
+
     public string PrimaryLabel => Script.IsPairedStarting ? Script.EmulatorAction : Script.PrimaryAction;
     public bool CanPrimary => !Script.IsPairedStarting && Script.CanPrimary &&
         (!PairEnabled || Script.Installation?.Emulator is null || !Script.CanStart || Script.CanStartWithEmulator);

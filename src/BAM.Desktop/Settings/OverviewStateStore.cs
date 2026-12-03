@@ -1,0 +1,101 @@
+using System.IO;
+using System.Text.Json;
+
+namespace BAM.Desktop.Settings;
+
+/// <summary>总览页的持久化状态。只保存安装 ID，不保存路径、名称或任何本机标识。</summary>
+internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocument document)
+{
+    private readonly HashSet<Guid> _paired = [.. document.Paired ?? []];
+
+    public OverviewStateStore Store { get; } = store;
+    public bool IsPaired(Guid id) => _paired.Contains(id);
+
+    public void SetPaired(Guid id, bool paired)
+    {
+        if (paired ? !_paired.Add(id) : !_paired.Remove(id)) return;
+        Save();
+    }
+
+    private void Save() => _ = Store.QueueSave(new(OverviewStateStore.SchemaVersion, _paired.ToArray()));
+}
+
+/// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
+internal sealed class OverviewStateStore(string? file = null, bool sessionOnly = false)
+{
+    public const int SchemaVersion = 1;
+    private readonly string _file = file ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BAM", "overview-state.json");
+    private bool _canWrite = true;
+    private Task _pending = Task.CompletedTask;
+
+    public async Task<OverviewStateDocument> LoadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadAsync(_file, cancellationToken);
+        }
+        catch (FileNotFoundException) { return new(SchemaVersion); }
+        catch (DirectoryNotFoundException) { return new(SchemaVersion); }
+        catch (NotSupportedException)
+        {
+            _canWrite = false;
+            return new(SchemaVersion);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            _canWrite = false;
+            try
+            {
+                return await ReadAsync(_file + ".bak", cancellationToken);
+            }
+            catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+            {
+                return new(SchemaVersion);
+            }
+        }
+    }
+
+    public Task QueueSave(OverviewStateDocument document)
+    {
+        if (sessionOnly || !_canWrite) return Task.CompletedTask;
+        return _pending = SaveAfterAsync(_pending, document);
+    }
+
+    public Task FlushAsync() => _pending;
+
+    private static async Task<OverviewStateDocument> ReadAsync(string file, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous);
+        if (stream.Length > 16384) throw new JsonException();
+        var document = await JsonSerializer.DeserializeAsync<OverviewStateDocument>(stream, cancellationToken: cancellationToken);
+        if (document is null || document.SchemaVersion != SchemaVersion) throw new NotSupportedException();
+        return document;
+    }
+
+    private async Task SaveAfterAsync(Task previous, OverviewStateDocument document)
+    {
+        await previous.ConfigureAwait(false);
+        await Task.Run(async () =>
+        {
+            var temporary = _file + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
+                await using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
+                    await JsonSerializer.SerializeAsync(stream, document,
+                        cancellationToken: CancellationToken.None).ConfigureAwait(false);
+
+                if (File.Exists(_file)) File.Replace(temporary, _file, _file + ".bak");
+                else File.Move(temporary, _file);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // 只影响界面记忆，写入失败时保留会话内状态即可，不必打断用户。
+                _canWrite = false;
+            }
+        }).ConfigureAwait(false);
+    }
+}
+
+internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null);

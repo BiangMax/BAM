@@ -16,6 +16,7 @@ public partial class App : Application
     private ServiceProvider? _services;
     private SettingsStore? _settingsStore;
     private ScriptOrderStore? _orderStore;
+    private OverviewStateStore? _overviewStore;
     private LiveDesktopData? _live;
     private Task? _drain;
     private readonly CancellationTokenSource _lifetime = new();
@@ -71,6 +72,7 @@ public partial class App : Application
         var sessionOnly = elevated != false;
         _settingsStore = new SettingsStore(demo is not null, Path.Combine(profile, "settings.json"), sessionOnly);
         _orderStore = new ScriptOrderStore(Path.Combine(profile, "script-order.json"), sessionOnly || demo is not null);
+        _overviewStore = new OverviewStateStore(Path.Combine(profile, "overview-state.json"), sessionOnly || demo is not null);
         var cancellation = _lifetime.Token;
         DesktopPreferences preferences;
         string? notice;
@@ -82,6 +84,11 @@ public partial class App : Application
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return; }
         if (cancellation.IsCancellationRequested) return;
         var scriptOrder = new ScriptOrder(_orderStore, order);
+        OverviewStateDocument overviewDocument;
+        try { overviewDocument = demo is not null ? new(OverviewStateStore.SchemaVersion) : await _overviewStore.LoadAsync(cancellation); }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return; }
+        if (cancellation.IsCancellationRequested) return;
+        var overview = new OverviewState(_overviewStore, overviewDocument);
 
         var services = new ServiceCollection();
         if (demo is not null) services.AddSingleton(demo);
@@ -105,6 +112,7 @@ public partial class App : Application
             notice = string.Join(" ", new[] { notice, "当前权限下，设置、安装修改和新增日志仅保留在本次会话。" }
                 .Where(value => value is not null));
         services.AddSingleton(scriptOrder);
+        services.AddSingleton(overview);
         services.AddSingleton(new SettingsViewModel(_settingsStore, preferences, notice, demo is null, elevated));
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<ScriptsViewModel>();
@@ -156,7 +164,8 @@ public partial class App : Application
         _lifetime.Cancel();
         return _drain ??= Task.WhenAll(_live?.StopAsync() ?? Task.CompletedTask,
             _settingsStore?.FlushAsync() ?? Task.CompletedTask,
-            _orderStore?.FlushAsync() ?? Task.CompletedTask);
+            _orderStore?.FlushAsync() ?? Task.CompletedTask,
+            _overviewStore?.FlushAsync() ?? Task.CompletedTask);
     }
 
     private Task PrepareExitAsync() => WaitForShutdownAsync(DrainAsync(), TimeSpan.FromSeconds(3));
