@@ -143,22 +143,27 @@ internal sealed partial class ShellViewModel : ObservableObject
         var cards = _dashboard.Cards.Select(card => card.Script).ToArray();
         if (!cards.Any(script => script.CanStartInBatch)) return;
 
-        // 上次勾选过就沿用，从未选过则默认全选可启动的脚本。
-        var remembered = _state is { BatchSelection.Count: > 0 } state ? state.BatchSelection.ToHashSet() : null;
+        // 上次勾选过就沿用（含当时不可启动的行），从未选过则默认勾选当前可启动的脚本。
+        var saved = _state?.BatchSelection;
+        var remembered = saved is { Count: > 0 } ? saved.ToHashSet() : null;
         var options = cards.Select(script => new BatchLaunchOption(script, script.CanStartInBatch,
-            remembered is null || (script.Installation is { } program && remembered.Contains(program.Id)))).ToArray();
+            remembered is null ? script.CanStartInBatch
+                : script.Installation is { } program && remembered.Contains(program.Id))).ToArray();
         var interval = TimeSpan.FromSeconds(_settings.BatchIntervalSeconds);
         var hint = (interval > TimeSpan.Zero
             ? $"按卡片顺序启动，每组提交后等待 {_settings.BatchIntervalLabel} 再启动下一组。"
             : "按卡片顺序启动，各组紧接着执行。") +
             "\n软件可能按自己的设置自动运行任务；Windows 会按目标处理权限请求。";
-        var window = new BatchLaunchWindow(new BatchLaunchViewModel(options, hint)) { Owner = System.Windows.Application.Current?.MainWindow };
+        var model = new BatchLaunchViewModel(options, hint);
+        // 勾选一变就记住，即使用户最后取消窗口，下次打开仍是这次勾的样子。
+        if (_state is { } state) model.SelectionChanged += ids => state.SetBatchSelection(ids);
+        var window = new BatchLaunchWindow(model) { Owner = System.Windows.Application.Current?.MainWindow };
         if (window.ShowDialog() != true) return;
 
-        var chosen = window.Selection
+        _state?.SetBatchSelection(model.SelectedIds);
+        var chosen = model.Selection
             .Where(script => script is { CanStartInBatch: true, Installation: not null, EffectiveEntry: not null }).ToArray();
         if (chosen.Length == 0) return;
-        _state?.SetBatchSelection(chosen.Select(script => script.Installation!.Id));
         await _live.LaunchBatchAsync(chosen
             .Select(script => (Program: script.Installation!, Entry: script.EffectiveEntry!)).ToArray(), interval);
     }

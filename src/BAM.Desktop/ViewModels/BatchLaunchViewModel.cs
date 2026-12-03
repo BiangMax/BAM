@@ -8,7 +8,8 @@ namespace BAM.Desktop.ViewModels;
 /// <summary>批量启动选择窗口中的一行。</summary>
 internal sealed partial class BatchLaunchOption(ScriptItem script, bool canSelect, bool isSelected) : ObservableObject
 {
-    [ObservableProperty] private bool _isSelected = isSelected && canSelect;
+    // 记住的勾选照常显示，即使这一组当前不能启动；否则每次有组在跑就会把用户的选择冲掉。
+    [ObservableProperty] private bool _isSelected = isSelected;
 
     public ScriptItem Script { get; } = script;
     public bool CanSelect { get; } = canSelect;
@@ -39,10 +40,21 @@ internal sealed partial class BatchLaunchViewModel : ObservableObject
 
     public IReadOnlyList<BatchLaunchOption> Options { get; }
     public string IntervalHint { get; }
+
+    /// <summary>这次真正会启动的脚本：已勾选且当前可启动。</summary>
     public IReadOnlyList<ScriptItem> Selection =>
-        Options.Where(option => option.IsSelected).Select(option => option.Script).ToArray();
-    public bool HasSelection => Options.Any(option => option.IsSelected);
-    public int SelectedCount => Options.Count(option => option.IsSelected);
+        Options.Where(option => option.CanSelect && option.IsSelected).Select(option => option.Script).ToArray();
+
+    /// <summary>全部勾选结果，包含当前不可启动的行，用于记住用户的选择。</summary>
+    public IReadOnlyList<Guid> SelectedIds => Options
+        .Where(option => option.IsSelected && option.Script.Installation is not null)
+        .Select(option => option.Script.Installation!.Id).ToArray();
+
+    /// <summary>勾选变化时触发，让调用方立刻记住选择，不必等用户确认。</summary>
+    public event Action<IReadOnlyList<Guid>>? SelectionChanged;
+
+    public bool HasSelection => Options.Any(option => option.CanSelect && option.IsSelected);
+    public int SelectedCount => Options.Count(option => option.CanSelect && option.IsSelected);
     public int SelectableCount => Options.Count(option => option.CanSelect);
     public string CountLabel => $"已选择 {SelectedCount} / {SelectableCount} 组";
     public bool HasSelectable => SelectableCount > 0;
@@ -55,8 +67,8 @@ internal sealed partial class BatchLaunchViewModel : ObservableObject
 
     private void SetAll(bool value)
     {
-        foreach (var option in Options)
-            if (option.CanSelect) option.IsSelected = value;
+        // 全选/全不选也覆盖当前不可启动的行，让记住的选择和界面显示一致。
+        foreach (var option in Options) option.IsSelected = value;
         RefreshCounts();
     }
 
@@ -65,5 +77,6 @@ internal sealed partial class BatchLaunchViewModel : ObservableObject
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(CountLabel));
+        SelectionChanged?.Invoke(SelectedIds);
     }
 }
