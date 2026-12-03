@@ -30,6 +30,7 @@ BAM（Biang Automation Manager，Biang 自动化管理器）是 Windows 11 x64 �
 | 真实发现、进程监控、控制夹具及审核状态 | [Phase 3 报告](docs/PHASE3_REPORT.md) |
 | 审查结论、实机验收、未结事项与下一次交付 | [安全审查](docs/PHASE3_CODE_REVIEW.md) · [统一待办](docs/BACKLOG.md) · [实施与验证记录](docs/plans/MVP.md) |
 | 技术、许可证、依赖引入时机与发布方式 | [技术选型](docs/TECH_STACK.md) |
+| 本地产物与缓存的清理、删除清单与恢复方式 | [清理报告](docs/CLEANUP_REPORT.md) |
 | 模块、契约、状态与生命周期 | [架构](docs/ARCHITECTURE.md) |
 | 主题、界面布局和交互验收 | [UI 设计规范](docs/UI_DESIGN.md) |
 | 产品范围、稳定版发布门槛与性能基线 | [路线图](docs/ROADMAP.md) |

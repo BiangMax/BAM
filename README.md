@@ -58,7 +58,7 @@ dotnet test BAM.slnx -c Release --no-build --no-restore
 
 批量启动反馈已通过夹具验收。便携包、配置升级和 Windows 恢复场景按稳定版路线核验。原 Phase 5 已因产品需求调整取消，定时任务、无人值守自动调度和高级任务队列已移出计划。深度任务适配是未来可选项。
 
-接手开发先读 [AGENTS.md](AGENTS.md)、[稳定版路线](docs/ROADMAP.md)、[统一待办](docs/BACKLOG.md) 和 [实施与验证记录](docs/plans/MVP.md)。
+接手开发先读 [AGENTS.md](AGENTS.md)、[稳定版路线](docs/ROADMAP.md)、[统一待办](docs/BACKLOG.md) 和 [实施与验证记录](docs/plans/MVP.md)。本地产物与缓存的清理记录见[项目文件夹清理报告](docs/CLEANUP_REPORT.md)。
 
 ## 第三方项目与许可
 
