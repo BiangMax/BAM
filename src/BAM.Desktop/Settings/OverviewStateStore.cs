@@ -3,7 +3,10 @@ using System.Text.Json;
 
 namespace BAM.Desktop.Settings;
 
-/// <summary>总览页的持久化状态。只保存安装 ID，不保存路径、名称或任何本机标识。</summary>
+/// <summary>
+/// 界面持久化状态：总览卡片、批量勾选、日志筛选、脚本选中、上次页面与窗口尺寸。
+/// 只保存安装 ID 与界面选项，不保存路径、名称或任何本机标识。
+/// </summary>
 internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocument document)
 {
     private readonly HashSet<Guid> _paired = [.. document.Paired ?? []];
@@ -14,6 +17,9 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
     private bool _logFollow = document.LogFollow;
     private Guid? _scriptSelection = document.ScriptSelection;
     private string? _lastPage = document.LastPage;
+    private double? _windowWidth = document.WindowWidth;
+    private double? _windowHeight = document.WindowHeight;
+    private bool _windowMaximized = document.WindowMaximized;
 
     public OverviewStateStore Store { get; } = store;
     public bool IsPaired(Guid id) => _paired.Contains(id);
@@ -107,11 +113,35 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
         }
     }
 
+    /// <summary>上次的窗口宽度，未记录时为 null。</summary>
+    public double? WindowWidth => _windowWidth;
+
+    /// <summary>上次的窗口高度，未记录时为 null。</summary>
+    public double? WindowHeight => _windowHeight;
+
+    /// <summary>上次是否最大化。</summary>
+    public bool WindowMaximized => _windowMaximized;
+
+    /// <summary>一次写入窗口尺寸与最大化状态，避免连续多次保存。</summary>
+    public void SetWindowSize(double width, double height, bool maximized)
+    {
+        if (!double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0) return;
+        if (_windowWidth == width && _windowHeight == height && _windowMaximized == maximized) return;
+        _windowWidth = width;
+        _windowHeight = height;
+        _windowMaximized = maximized;
+        Save();
+    }
+
     private void Save() => _ = Store.QueueSave(new(OverviewStateStore.SchemaVersion, _paired.ToArray(),
-        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow, _scriptSelection, _lastPage));
+        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow, _scriptSelection, _lastPage,
+        _windowWidth, _windowHeight, _windowMaximized));
 }
 
-/// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
+/// <summary>
+/// 界面状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。
+/// 文件名沿用 overview-state.json，改名会让已保存的状态丢失。
+/// </summary>
 internal sealed class OverviewStateStore(string? file = null, bool sessionOnly = false)
 {
     public const int SchemaVersion = 1;
@@ -192,4 +222,5 @@ internal sealed class OverviewStateStore(string? file = null, bool sessionOnly =
 internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null,
     bool ShowMemoryChart = false, IReadOnlyList<Guid>? BatchSelection = null,
     string? LogSource = null, string? LogLevel = null, bool LogFollow = true, Guid? ScriptSelection = null,
-    string? LastPage = null);
+    string? LastPage = null, double? WindowWidth = null, double? WindowHeight = null,
+    bool WindowMaximized = false);

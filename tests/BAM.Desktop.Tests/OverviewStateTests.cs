@@ -197,6 +197,36 @@ public sealed class OverviewStateTests : IDisposable
         Assert.Equal("总览", model.Selected.Label);
     }
 
+    [Fact]
+    public async Task WindowSizeSurvivesReload()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var state = new OverviewState(store, await store.LoadAsync(Cancellation));
+
+        state.SetWindowSize(1280, 800, maximized: true);
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        var next = new OverviewState(reopened, await reopened.LoadAsync(Cancellation));
+        Assert.Equal(1280, next.WindowWidth);
+        Assert.Equal(800, next.WindowHeight);
+        Assert.True(next.WindowMaximized);
+    }
+
+    [Fact]
+    public void InvalidWindowSizeIsIgnored()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var state = new OverviewState(store, new(OverviewStateStore.SchemaVersion));
+
+        state.SetWindowSize(0, double.NaN, maximized: true);
+
+        Assert.Null(state.WindowWidth);
+        Assert.Null(state.WindowHeight);
+        Assert.False(state.WindowMaximized);
+        Assert.False(File.Exists(StateFile));
+    }
+
     private ShellViewModel NewShell(OverviewState state)
     {
         var settings = new SettingsViewModel(

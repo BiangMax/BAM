@@ -121,7 +121,8 @@ public partial class App : Application
         services.AddSingleton<ThemeController>();
         services.AddSingleton(service => new MainWindow(service.GetRequiredService<ShellViewModel>(),
             service.GetRequiredService<SettingsViewModel>(), service.GetRequiredService<ThemeController>(),
-            service.GetRequiredService<IDesktopData>() as LiveDesktopData, PrepareExitAsync));
+            service.GetRequiredService<IDesktopData>() as LiveDesktopData, PrepareExitAsync,
+            service.GetRequiredService<OverviewState>()));
         _services = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateScopes = true,

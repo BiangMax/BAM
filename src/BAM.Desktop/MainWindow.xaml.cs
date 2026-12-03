@@ -24,6 +24,7 @@ public partial class MainWindow : FluentWindow
     private readonly SettingsViewModel _settings;
     private readonly ThemeController _theme;
     private readonly LiveDesktopData? _live;
+    private readonly OverviewState? _state;
     private readonly Func<Task> _prepareExit;
     private HwndSource? _windowSource;
     private TrayIcon? _tray;
@@ -38,14 +39,21 @@ public partial class MainWindow : FluentWindow
 #endif
 
     internal MainWindow(ShellViewModel shell, SettingsViewModel settings, ThemeController theme,
-        LiveDesktopData? live, Func<Task> prepareExit)
+        LiveDesktopData? live, Func<Task> prepareExit, OverviewState? state = null)
     {
         _shell = shell;
         _settings = settings;
         _theme = theme;
         _live = live;
         _prepareExit = prepareExit;
+        _state = state;
         InitializeComponent();
+        // 恢复上次的窗口尺寸；最大化留到 OnSourceInitialized，等尺寸被工作区夹取之后再设。
+        if (state?.WindowWidth is { } width && state.WindowHeight is { } height)
+        {
+            Width = width;
+            Height = height;
+        }
         DataContext = _shell;
         IsVisibleChanged += (_, _) => ConfigureMonitoring();
         _settings.PropertyChanged += SettingsChanged;
@@ -66,6 +74,7 @@ public partial class MainWindow : FluentWindow
         MinHeight = Math.Min(MinHeight, height);
         Width = Math.Min(Width, width);
         Height = Math.Min(Height, height);
+        if (_state?.WindowMaximized == true) WindowState = WindowState.Maximized;
         _tray = new TrayIcon(Restore, OpenOverview, ExitFromTray, _shell.MonitoringStatus);
         if (_live is not null) _live.BatchCompleted += ShowBatchResult;
 #if BAM_DEMO || BAM_VERIFICATION
@@ -147,6 +156,7 @@ public partial class MainWindow : FluentWindow
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
+        RememberWindow();
         if (e.Cancel || _exitPrepared) return;
         e.Cancel = true;
         if (!_exiting && _settings.CloseToTray && _tray is not null)
@@ -155,6 +165,18 @@ public partial class MainWindow : FluentWindow
             if (_settings.MarkTrayIntroSeen()) _tray.ShowIntro();
         }
         else BeginExit();
+    }
+
+    /// <summary>记住窗口尺寸与最大化状态。收起到托盘和真正退出都会走到这里。</summary>
+    private void RememberWindow()
+    {
+        if (_state is not { } state) return;
+        var bounds = WindowState == WindowState.Normal
+            ? new Rect(Left, Top, ActualWidth, ActualHeight)
+            : RestoreBounds;
+        if (bounds.IsEmpty || bounds.Width <= 0 || bounds.Height <= 0) return;
+        state.SetWindowSize(Math.Round(bounds.Width), Math.Round(bounds.Height),
+            WindowState == WindowState.Minimized ? state.WindowMaximized : WindowState == WindowState.Maximized);
     }
 
     private void SettingsChanged(object? sender, PropertyChangedEventArgs args)
