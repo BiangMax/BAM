@@ -43,7 +43,7 @@
 |---|---|---|
 | `.local/` 顶层文件（27 项） | 1.03 MB | `installations.json`、`live-emulator-*.json`、`BAM-installations-before-monitoring-*.json`、`BBchannel-UIsettings-before-tray-*.json`、`Verify-*.ps1`、`Test-*.ps1`、`reviews/`、`dashboard-*.png`、`release-actions.html`、`post-alpha2-tray-smoke.log` 等。真实环境与验收一手记录，Git 未追踪，属唯一副本 |
 | `artifacts/screenshots/`、`test-results/` | 约 3 MB | [Phase 2 报告](PHASE2_REPORT.md)与 [Phase 3 报告](PHASE3_REPORT.md)引用的截图与测试结果 |
-| `artifacts/public-0.1.0-*`、`alpha2-public-*`、`phase-3/` | 约 165 MB | 公开 zip 包与 Phase 3 记录。zip 与 sha256 是已发布安装包，保留以便核对 |
+| `artifacts/phase-3/` | 23 KB | Phase 3 的验收记录，文档直接引用 |
 | `src/`、`tests/`（除 bin/obj） | 0.67 MB | 全部源码与 `packages.lock.json` |
 | `.git/` | 1.38 MB | 35 次提交与 6 个标签，历史不可再生 |
 | `docs/`、`scripts/`、`poc/`、`README.md`、`AGENTS.md`、`BAM.slnx`、`global.json`、`Directory.Build.props`、`Directory.Packages.props`、`.editorconfig`、`.gitignore`、`LICENSE`、`.workbuddy/` | 不足 1 MB | 项目定义、文档、脚本与工作记忆 |
@@ -56,7 +56,9 @@
 C:\Codex_Workspace\Windows-Application-Dev\.bam-cleanup-backup\unique-files\
 ```
 
-备份保持 `.local` 内的相对路径，包含 `post-alpha2-ui/*.png` 等已被清理目录内的截图。需要恢复时把对应文件复制回 `BAM/.local/` 同名路径即可。确认无需恢复后可自行删除整个 `.bam-cleanup-backup` 目录；它不在 Git 仓库内。
+备份保持 `.local` 内的相对路径，包含 `post-alpha2-ui/*.png` 等已被清理目录内的截图。需要恢复时把对应文件复制回 `BAM/.local/` 同名路径即可。
+
+**该备份已于 2026-12-03 14:47 经所有者确认删除**（769 个文件、14 MB）。删除前抽查内容为第三方许可文本、旧 dashboard 截图与测试输出。此后 `.local` 的现有文件是唯一副本，不要再当缓存清理。
 
 大体积产物无备份，按以下方式重建：
 
@@ -88,5 +90,15 @@ dotnet test BAM.slnx -c Release --no-build --no-restore
 5. **备份目录在项目外。** 交接时不要把 `.bam-cleanup-backup` 当成项目产物，也不要误认为它已纳入版本控制。
 6. **不要删 NuGet 全局包缓存。** 路径是 `%USERPROFILE%\.nuget\packages`（本机约 489 MB），**不在项目文件夹内**，Git 也不管理它。里面是已下载的 .NET 运行时包和依赖（`microsoft.netcore.app.runtime.win-x64`、`microsoft.windowsdesktop.app.runtime.win-x64`、`microsoft.aspnetcore.app.runtime.win-x64` 等）。删掉它，下次 `dotnet restore` 和便携打包就要重新下载数百 MB 运行时：打包从约 25 秒变成数分钟，网络差时还会直接失败。清理范围只限项目内的 `.local`、`artifacts`、`bin`、`obj`、`.cache`。
 7. **项目内的打包脚手架可以随时删。** `Publish-Portable.ps1` 要求输出目录必须不存在（脚本第 16 行），所以上次留下的 `.local/release-*` 既不能复用、也不会让下次更快，只会白占几百 MB。真正的耗时在还原、编译和压缩，其中还原依赖上一条的全局缓存。日常验证用 `dotnet build` 即可，不必打包。
+
+## 2026-12-03 后续删除
+
+同日 14:51，所有者确认后删除 `artifacts/public-0.1.0-*` 与 `artifacts/alpha2-public-*`（两个已发布 ZIP，共 166 MB）和两个空目录残留。评估依据：
+
+- 两个 ZIP 都是 GitHub Release 的公开资产（[v0.1.0-alpha.2](https://github.com/BiangMax/BAM/releases/tag/v0.1.0-alpha.2)、[v0.1.0](https://github.com/BiangMax/BAM/releases/tag/v0.1.0)），随时可重新下载；
+- 对应源码标签 `516dff2`、`4f89478` 完整可达，可从源码重建；
+- SHA-256 已写入[实施与验证记录](plans/MVP.md#010-发布准备)（`caf9f837…`、`51432c1a…`），删包不影响校验依据；本机副本的唯一作用是离线核对。
+
+保留 `artifacts/screenshots/`、`test-results/`、`phase-3/`，它们是报告引用的唯一验收证据。项目体积由 232 MB 降至 67 MB，`artifacts` 现为 3.2 MB。
 
 相关：[架构](ARCHITECTURE.md) · [实施与验证记录](plans/MVP.md) · [统一待办](BACKLOG.md)
