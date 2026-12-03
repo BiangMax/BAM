@@ -42,6 +42,14 @@ dotnet test BAM.slnx -c Release --no-build --no-restore
 
 清理磁盘时只删项目内的 `.local`、`artifacts`、`bin`、`obj`，**不要删 `%USERPROFILE%\.nuget\packages`**。那是 NuGet 全局包缓存，保存已下载的 .NET 运行时包，删掉后还原和便携打包要重新下载数百 MB。[清理报告](docs/CLEANUP_REPORT.md)
 
+发布打包用 `scripts/Publish-Portable.ps1`，输出目录必须是不存在的新目录。Windows 客户端默认的执行策略是 Restricted，直接运行会被拒绝，用一次性放行：
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/Publish-Portable.ps1 -OutputDirectory artifacts/release
+```
+
+日常验证不需要打包，`dotnet build` 产出的 `BAM.exe` 就够；打包只在发布前做一次。
+
 ## 项目结构
 
 | 路径 | 内容 |

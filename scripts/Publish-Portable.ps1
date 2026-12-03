@@ -1,3 +1,7 @@
+# Build the Windows x64 portable ZIP. The output directory must not exist yet.
+# A default Windows client policy of Restricted blocks this script; run it with
+#   pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/Publish-Portable.ps1 -OutputDirectory <new dir>
+# CI already runs with an unrestricted policy.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string] $OutputDirectory)
 
