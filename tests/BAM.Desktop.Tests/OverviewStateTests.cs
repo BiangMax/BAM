@@ -67,6 +67,32 @@ public sealed class OverviewStateTests : IDisposable
     }
 
     [Fact]
+    public async Task ChartSelectionSurvivesReload()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var model = NewModel(store, await store.LoadAsync(Cancellation));
+        Assert.False(model.ShowMemory);
+
+        model.ShowMemory = true;
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        var next = NewModel(reopened, await reopened.LoadAsync(Cancellation));
+        Assert.True(next.ShowMemory);
+        Assert.False(next.ShowCpu);
+    }
+
+    [Fact]
+    public void RestoredChartSelectionDoesNotWriteTheFile()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var model = NewModel(store, new(OverviewStateStore.SchemaVersion, null, ShowMemoryChart: true));
+
+        Assert.True(model.ShowMemory);
+        Assert.False(File.Exists(StateFile));
+    }
+
+    [Fact]
     public async Task CorruptFileFallsBackToDefaults()
     {
         await File.WriteAllTextAsync(StateFile, "{ not json", Cancellation);

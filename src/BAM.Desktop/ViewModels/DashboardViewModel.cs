@@ -30,6 +30,7 @@ internal sealed partial class DashboardViewModel : ObservableObject
         _data = data;
         _order = order;
         _state = state;
+        _showMemory = state?.ShowMemoryChart ?? false;
         _isDetecting = data is LiveDesktopData { Frame: null, DetectionIssue: null };
         Cards = Arrange(data.Scripts.Select(CreateCard));
         RecentEvents = data.Logs.Take(3).ToArray();
@@ -100,7 +101,11 @@ internal sealed partial class DashboardViewModel : ObservableObject
         set { if (value) ShowMemory = false; }
     }
 
-    partial void OnShowMemoryChanged(bool value) => OnPropertyChanged(nameof(ShowCpu));
+    partial void OnShowMemoryChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowCpu));
+        if (_state is not null) _state.ShowMemoryChart = value;
+    }
 
     /// <summary>是否可以把这张卡片向指定方向移动一格。批量启动按卡片顺序执行。</summary>
     public bool CanMove(ScriptItem? script, int offset)

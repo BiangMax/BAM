@@ -7,6 +7,7 @@ namespace BAM.Desktop.Settings;
 internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocument document)
 {
     private readonly HashSet<Guid> _paired = [.. document.Paired ?? []];
+    private bool _showMemoryChart = document.ShowMemoryChart;
 
     public OverviewStateStore Store { get; } = store;
     public bool IsPaired(Guid id) => _paired.Contains(id);
@@ -17,7 +18,20 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
         Save();
     }
 
-    private void Save() => _ = Store.QueueSave(new(OverviewStateStore.SchemaVersion, _paired.ToArray()));
+    /// <summary>资源监控是否显示内存曲线。false 时显示 CPU。</summary>
+    public bool ShowMemoryChart
+    {
+        get => _showMemoryChart;
+        set
+        {
+            if (_showMemoryChart == value) return;
+            _showMemoryChart = value;
+            Save();
+        }
+    }
+
+    private void Save() => _ = Store.QueueSave(
+        new(OverviewStateStore.SchemaVersion, _paired.ToArray(), _showMemoryChart));
 }
 
 /// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
@@ -98,4 +112,5 @@ internal sealed class OverviewStateStore(string? file = null, bool sessionOnly =
     }
 }
 
-internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null);
+internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null,
+    bool ShowMemoryChart = false);
