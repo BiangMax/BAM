@@ -12,6 +12,7 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
     private string? _logSource = document.LogSource;
     private string? _logLevel = document.LogLevel;
     private bool _logFollow = document.LogFollow;
+    private Guid? _scriptSelection = document.ScriptSelection;
 
     public OverviewStateStore Store { get; } = store;
     public bool IsPaired(Guid id) => _paired.Contains(id);
@@ -81,8 +82,20 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
         }
     }
 
+    /// <summary>脚本管理页上次选中的安装。null 表示还没选过。</summary>
+    public Guid? ScriptSelection
+    {
+        get => _scriptSelection;
+        set
+        {
+            if (_scriptSelection == value) return;
+            _scriptSelection = value;
+            Save();
+        }
+    }
+
     private void Save() => _ = Store.QueueSave(new(OverviewStateStore.SchemaVersion, _paired.ToArray(),
-        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow));
+        _showMemoryChart, _batchSelection, _logSource, _logLevel, _logFollow, _scriptSelection));
 }
 
 /// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
@@ -165,4 +178,4 @@ internal sealed class OverviewStateStore(string? file = null, bool sessionOnly =
 
 internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null,
     bool ShowMemoryChart = false, IReadOnlyList<Guid>? BatchSelection = null,
-    string? LogSource = null, string? LogLevel = null, bool LogFollow = true);
+    string? LogSource = null, string? LogLevel = null, bool LogFollow = true, Guid? ScriptSelection = null);

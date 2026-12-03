@@ -298,12 +298,17 @@ internal sealed partial class ScriptCardViewModel(ScriptItem script) : Observabl
 
 internal sealed partial class ScriptsViewModel : ObservableObject
 {
+    private readonly OverviewState? _state;
+
     [ObservableProperty] private ScriptItem? _selected;
 
-    public ScriptsViewModel(IDesktopData data)
+    public ScriptsViewModel(IDesktopData data, OverviewState? state = null)
     {
+        _state = state;
         Items = data.Scripts;
-        _selected = Items.FirstOrDefault();
+        // 恢复上次选中的脚本；直接写字段，避免启动时把同一份状态再写一遍。
+        _selected = Items.FirstOrDefault(item => state?.ScriptSelection is { } id && item.Installation?.Id == id)
+            ?? Items.FirstOrDefault();
         CanManage = data is LiveDesktopData;
         if (data is LiveDesktopData live) live.Updated += (_, _) => UpdateItems(live.Scripts);
     }
@@ -313,6 +318,11 @@ internal sealed partial class ScriptsViewModel : ObservableObject
     public bool CanManage { get; }
     public string CountLabel => $"{Items.Count} 个软件";
     public string DiscoveryHint => CanManage ? "检测桌面和开始菜单中的已知软件快捷方式。" : "演示数据仅供预览。";
+
+    partial void OnSelectedChanged(ScriptItem? value)
+    {
+        if (_state is not null) _state.ScriptSelection = value?.Installation?.Id;
+    }
 
     private void UpdateItems(IReadOnlyList<ScriptItem> items)
     {

@@ -141,6 +141,37 @@ public sealed class OverviewStateTests : IDisposable
         Assert.Contains("\"SchemaVersion\":9", await File.ReadAllTextAsync(StateFile, Cancellation));
     }
 
+    [Fact]
+    public async Task ScriptSelectionSurvivesReload()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var model = new ScriptsViewModel(Data(), new OverviewState(store, await store.LoadAsync(Cancellation)));
+        Assert.Equal("MaaEnd", model.Selected?.Name);
+
+        model.Selected = model.Items[1];
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        var next = new ScriptsViewModel(Data(), new OverviewState(reopened, await reopened.LoadAsync(Cancellation)));
+
+        Assert.Equal("BBchannel", next.Selected?.Name);
+    }
+
+    [Fact]
+    public async Task UnavailableRememberedScriptFallsBackToTheFirstOne()
+    {
+        var store = new OverviewStateStore(StateFile);
+        await store.QueueSave(new(OverviewStateStore.SchemaVersion, ScriptSelection: Guid.NewGuid()));
+        await store.FlushAsync();
+
+        var model = new ScriptsViewModel(Data(), new OverviewState(store, await store.LoadAsync(Cancellation)));
+
+        Assert.Equal("MaaEnd", model.Selected?.Name);
+    }
+
+    private static IDesktopData Data() =>
+        new StateData(Script(MaaEndId, "MaaEnd", ProgramKind.MaaEnd), Script(ChannelId, "BBchannel", ProgramKind.BBchannel));
+
     private DashboardViewModel NewModel(OverviewStateStore store, OverviewStateDocument document) =>
         new(new StateData(
             Script(MaaEndId, "MaaEnd", ProgramKind.MaaEnd),
