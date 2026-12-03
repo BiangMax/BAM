@@ -26,7 +26,7 @@
 | 类别 | 代表路径 | 体积 | 性质与恢复方式 |
 |---|---|---|---|
 | 构建与解包快照（8 项） | `.local/alpha2-preflight-*`、`.local/prepush-package-*`、`.local/single-file-native-probe`、`single-file-probe`、`alpha-release-build`、`alpha2-extract-*`（2 份）、`alpha2-native-test-*` | 合计约 3,224 MB | 编译、单文件探针与解包验证输出。可从源码重新构建，命令见 `docs/plans/MVP.md` |
-| 依赖与下载缓存（3 项） | `.local/packages`、`http-cache`、`dotnet-cli` | 771 MB | NuGet 包与 CLI 缓存，联网后可还原 |
+| 依赖与下载缓存（3 项） | `.local/packages`、`http-cache`、`dotnet-cli` | 771 MB | 项目内的旧 NuGet 包与 CLI 缓存，联网后可还原。**全局缓存 `%USERPROFILE%\.nuget\packages` 不属于此列，任何时候都不要删**，见[交接注意事项](#交接注意事项)第 6 条 |
 | 其他构建与验证目录 | `.local/verify`、`verify-public-alpha-*`、`monitor-freshness-build`、`alpha2-verified-build-*`、`alpha2-validation`、`emulator-monitor-build`、`dashboard-build`、`layout-build`、`ci-*`、`upgrade-alpha-source-*`、`vstest`、`emulator-ui-profile-*`、`release-upgrade-*`、`applied-monitoring-resume-*`、`phase0-empty-sandbox-git` | 约 300 MB | 一次性验证与编译输出 |
 | 夹具目录（约 90 项） | `.local/phase3-desktop-*`、`paired-fixture-*`、`fixture-*`、`three-emulator-fixture-*`、`monitoring-tray-*` | 约 5 MB | 自有进程夹具的输出与日志 |
 | 旧发布包（6 项） | `artifacts/BAM-alpha.1-package`、`alpha-packaging-check-*`、`release-0.1.0-*`、`BAM-alpha.2-package`、`BAM-alpha.2-native-package`、`stable-binary-*` | 合计约 2,906 MB | 含各版本 zip、构建与 publish 目录。对应源码标签完整，可按需重建 |
@@ -86,5 +86,7 @@ dotnet test BAM.slnx -c Release --no-build --no-restore
 3. **文档中的历史路径。** `docs/` 报告仍按当时情况引用 `artifacts/publish/win-x64/` 等路径。截图与测试结果仍在，但 `publish` 目录已被清理；这些引用是历史验收记录，不代表当前磁盘状态。
 4. **不要删除 `.local` 剩余文件。** 其中 `installations.json` 和现场 JSON 是真实环境清单，删后无法从 Git 恢复。
 5. **备份目录在项目外。** 交接时不要把 `.bam-cleanup-backup` 当成项目产物，也不要误认为它已纳入版本控制。
+6. **不要删 NuGet 全局包缓存。** 路径是 `%USERPROFILE%\.nuget\packages`（本机约 489 MB），**不在项目文件夹内**，Git 也不管理它。里面是已下载的 .NET 运行时包和依赖（`microsoft.netcore.app.runtime.win-x64`、`microsoft.windowsdesktop.app.runtime.win-x64`、`microsoft.aspnetcore.app.runtime.win-x64` 等）。删掉它，下次 `dotnet restore` 和便携打包就要重新下载数百 MB 运行时：打包从约 25 秒变成数分钟，网络差时还会直接失败。清理范围只限项目内的 `.local`、`artifacts`、`bin`、`obj`、`.cache`。
+7. **项目内的打包脚手架可以随时删。** `Publish-Portable.ps1` 要求输出目录必须不存在（脚本第 16 行），所以上次留下的 `.local/release-*` 既不能复用、也不会让下次更快，只会白占几百 MB。真正的耗时在还原、编译和压缩，其中还原依赖上一条的全局缓存。日常验证用 `dotnet build` 即可，不必打包。
 
 相关：[架构](ARCHITECTURE.md) · [实施与验证记录](plans/MVP.md) · [统一待办](BACKLOG.md)

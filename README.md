@@ -40,6 +40,8 @@ dotnet test BAM.slnx -c Release --no-build --no-restore
 
 运行桌面程序可执行 `src/BAM.Desktop/bin/Release/net10.0-windows/win-x64/BAM.exe`。框架依赖构建需要对应的 .NET 10 x64 桌面运行时。BAM 启动后检测已知软件，也可在「脚本管理」中手动选择入口、调整参数或重新定位。原软件可能根据自身设置在启动时运行任务。BAM 设置、安装记录和日志存放于 `%LocalAppData%\BAM`。管理员或权限未知时可以读取现有配置，设置、安装变更和新增日志仅在会话内生效。[构建和夹具验证](docs/PHASE3_REPORT.md)
 
+清理磁盘时只删项目内的 `.local`、`artifacts`、`bin`、`obj`，**不要删 `%USERPROFILE%\.nuget\packages`**。那是 NuGet 全局包缓存，保存已下载的 .NET 运行时包，删掉后还原和便携打包要重新下载数百 MB。[清理报告](docs/CLEANUP_REPORT.md)
+
 ## 项目结构
 
 | 路径 | 内容 |
