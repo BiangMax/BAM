@@ -48,6 +48,7 @@ public sealed class DesktopLayoutTests
                     VerifyChartEmptyState();
                     VerifyProgramEditorInheritance();
                     VerifyPairedCountdownButton();
+                    VerifyBatchLaunchWindow();
                     VerifyLogsAtCapacity();
                     app.Resources.MergedDictionaries.Remove(palette);
                 }
@@ -325,6 +326,42 @@ public sealed class DesktopLayoutTests
             Assert.Equal("--current", arguments.Text);
         }
         finally { editor.Close(); }
+    }
+
+    private static void VerifyBatchLaunchWindow()
+    {
+        var model = new BatchLaunchViewModel(
+        [
+            new(Script("MaaEnd", ProcessState.Stopped), true, true),
+            new(Script("BBchannel", ProcessState.Stopped), true, true),
+            new(Script("MAA", ProcessState.Running), false, true)
+        ], "每组提交后等待 3 分钟再启动下一组。");
+        var window = new BatchLaunchWindow(model);
+        try
+        {
+            var content = Assert.IsType<Grid>(window.Content);
+            Layout(content, 440, 480);
+            var boxes = FindAll<CheckBox>(content).ToArray();
+            Assert.Equal(3, boxes.Length);
+            Assert.True(boxes[0].IsChecked);
+            Assert.False(boxes[2].IsEnabled);
+            var start = Assert.IsType<Button>(window.FindName("StartButton"));
+            Assert.True(start.IsEnabled);
+            boxes[0].IsChecked = false;
+            boxes[1].IsChecked = false;
+            Assert.False(start.IsEnabled);
+        }
+        finally { window.Close(); }
+    }
+
+    private static ScriptItem Script(string name, ProcessState process)
+    {
+        var folder = Path.GetTempPath();
+        var target = Path.Combine(folder, $"{name}.exe");
+        var program = new ProgramInstallation(Guid.NewGuid(), name, ProgramKind.MaaEnd,
+            new LaunchEntry(Path.Combine(folder, $"{name}.lnk"), target, folder, ""), folder, [target]);
+        return new ScriptItem(name, "游戏", "1.0", SymbolRegular.Apps24, Tone.Accent, process,
+            GameTaskState.Unsupported, folder, folder, "—", "") { Installation = program };
     }
 
     private static void Layout(FrameworkElement element, int width, int height)

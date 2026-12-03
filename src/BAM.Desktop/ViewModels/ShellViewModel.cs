@@ -2,6 +2,7 @@ using System.Reflection;
 using System.ComponentModel;
 using BAM.Core;
 using BAM.Desktop.Data;
+using BAM.Desktop.Settings;
 using BAM.Desktop.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,16 +21,18 @@ internal sealed partial class ShellViewModel : ObservableObject
     private readonly LogsViewModel _logs;
     private readonly LiveDesktopData? _live;
     private readonly SettingsViewModel _settings;
+    private readonly OverviewState? _state;
     private bool _batchRunning;
 
     public ShellViewModel(IDesktopData data, DashboardViewModel dashboard, ScriptsViewModel scripts,
-        LogsViewModel logs, SettingsViewModel settings)
+        LogsViewModel logs, SettingsViewModel settings, OverviewState? state = null)
     {
         IsDemo = data.IsDemo;
         _dashboard = dashboard;
         _scripts = scripts;
         _logs = logs;
         _settings = settings;
+        _state = state;
         _live = data as LiveDesktopData;
         if (_live is not null) _live.Updated += (_, _) =>
         {
@@ -137,28 +140,28 @@ internal sealed partial class ShellViewModel : ObservableObject
     private async Task LaunchPaired()
     {
         if (_live is null) return;
-        var requests = _dashboard.Cards.Select(card => card.Script).Where(script => script.CanStartInBatch)
-            .Select(script => (Program: script.Installation!, Entry: script.EffectiveEntry!)).ToArray();
-        if (requests.Length == 0) return;
+        var cards = _dashboard.Cards.Select(card => card.Script).ToArray();
+        if (!cards.Any(script => script.CanStartInBatch)) return;
 
+        // 上次勾选过就沿用，从未选过则默认全选可启动的脚本。
+        var remembered = _state is { BatchSelection.Count: > 0 } state ? state.BatchSelection.ToHashSet() : null;
+        var options = cards.Select(script => new BatchLaunchOption(script, script.CanStartInBatch,
+            remembered is null || (script.Installation is { } program && remembered.Contains(program.Id)))).ToArray();
         var interval = TimeSpan.FromSeconds(_settings.BatchIntervalSeconds);
-        var details = string.Join("\n\n", requests.Select(request => request.Program.Kind == ProgramKind.Maa
-            ? $"{request.Program.Name} · 由 MAA 按原设置启动模拟器\n" + DescribeLaunch("软件", request.Entry)
-            : $"{request.Program.Name} · 等待 {request.Program.Emulator!.WaitSeconds} 秒\n" +
-              DescribeLaunch("模拟器", request.Program.Emulator.Entry) + "\n" + DescribeLaunch("软件", request.Entry)));
-        const string label = "批量启动";
-        var pacing = interval > TimeSpan.Zero
-            ? $"每组的启动请求提交后等待 {_settings.BatchIntervalLabel}，再启动下一组。"
-            : "各组紧接着启动，不等待。";
-        if (await Confirm(label, $"按总览卡片顺序启动以下 {requests.Length} 组。{pacing}" +
-            $"配对组先开模拟器，再开软件。软件可能按自己的设置自动运行任务。\n{PermissionLabel}。Windows 会按目标处理权限请求。\n\n{details}",
-            label, scrollable: true))
-            await _live.LaunchBatchAsync(requests, interval);
-    }
+        var hint = (interval > TimeSpan.Zero
+            ? $"按卡片顺序启动，每组提交后等待 {_settings.BatchIntervalLabel} 再启动下一组。"
+            : "按卡片顺序启动，各组紧接着执行。") +
+            "\n软件可能按自己的设置自动运行任务；Windows 会按目标处理权限请求。";
+        var window = new BatchLaunchWindow(new BatchLaunchViewModel(options, hint)) { Owner = System.Windows.Application.Current?.MainWindow };
+        if (window.ShowDialog() != true) return;
 
-    private static string DescribeLaunch(string label, LaunchEntry entry) =>
-        $"{label}　{entry.TargetPath}{(entry.RunAs ? "（请求管理员权限）" : "")}\n" +
-        $"工作目录　{entry.WorkingDirectory}\n参数　{(entry.Arguments.Length == 0 ? "—" : entry.Arguments)}";
+        var chosen = window.Selection
+            .Where(script => script is { CanStartInBatch: true, Installation: not null, EffectiveEntry: not null }).ToArray();
+        if (chosen.Length == 0) return;
+        _state?.SetBatchSelection(chosen.Select(script => script.Installation!.Id));
+        await _live.LaunchBatchAsync(chosen
+            .Select(script => (Program: script.Installation!, Entry: script.EffectiveEntry!)).ToArray(), interval);
+    }
 
     private bool CanCloseBatch() => _live is not null && _dashboard.Cards.Any(card => card.Script.CanCloseInBatch);
 
@@ -290,6 +293,10 @@ internal sealed partial class ShellViewModel : ObservableObject
         if (await Confirm(label, $"继续{label[..2]}「{script.Name}」？{notice}\n{PermissionLabel}。Windows 可能请求此目标的权限。\n\n{details}", label))
             await _live.ExecuteAsync(script, action, entry);
     }
+
+    private static string DescribeLaunch(string label, LaunchEntry entry) =>
+        $"{label}　{entry.TargetPath}{(entry.RunAs ? "（请求管理员权限）" : "")}\n" +
+        $"工作目录　{entry.WorkingDirectory}\n参数　{(entry.Arguments.Length == 0 ? "—" : entry.Arguments)}";
 
     private static async Task<bool> Confirm(string title, string content, string affirmative, bool scrollable = false)
     {

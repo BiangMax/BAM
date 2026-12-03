@@ -8,6 +8,7 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
 {
     private readonly HashSet<Guid> _paired = [.. document.Paired ?? []];
     private bool _showMemoryChart = document.ShowMemoryChart;
+    private Guid[] _batchSelection = [.. document.BatchSelection ?? []];
 
     public OverviewStateStore Store { get; } = store;
     public bool IsPaired(Guid id) => _paired.Contains(id);
@@ -30,8 +31,19 @@ internal sealed class OverviewState(OverviewStateStore store, OverviewStateDocum
         }
     }
 
+    /// <summary>上次批量启动勾选的安装。空集表示尚未选择过，界面默认全选。</summary>
+    public IReadOnlyList<Guid> BatchSelection => _batchSelection;
+
+    public void SetBatchSelection(IEnumerable<Guid> ids)
+    {
+        var next = ids.Distinct().ToArray();
+        if (next.SequenceEqual(_batchSelection)) return;
+        _batchSelection = next;
+        Save();
+    }
+
     private void Save() => _ = Store.QueueSave(
-        new(OverviewStateStore.SchemaVersion, _paired.ToArray(), _showMemoryChart));
+        new(OverviewStateStore.SchemaVersion, _paired.ToArray(), _showMemoryChart, _batchSelection));
 }
 
 /// <summary>总览页状态单独成文，避免与主题、托盘偏好或卡片顺序互相覆盖。</summary>
@@ -113,4 +125,4 @@ internal sealed class OverviewStateStore(string? file = null, bool sessionOnly =
 }
 
 internal sealed record OverviewStateDocument(int SchemaVersion, IReadOnlyList<Guid>? Paired = null,
-    bool ShowMemoryChart = false);
+    bool ShowMemoryChart = false, IReadOnlyList<Guid>? BatchSelection = null);

@@ -42,7 +42,7 @@
                             <Button Style="{StaticResource Bam.SectionLink}" Content="批量启动" Margin="{StaticResource Bam.Gap.Right}"
                                     Visibility="{Binding CanManage, Converter={StaticResource Bam.VisibleWhenTrue}}"
                                     AutomationProperties.AutomationId="LaunchPaired"
-                                    ToolTip="按卡片顺序依次启动可用的脚本。MAA 按原设置启动。"
+                                    ToolTip="选择要启动的脚本，按卡片顺序依次启动。MAA 按原设置启动。"
                                     ToolTipService.ShowOnDisabled="True"
                                     Command="{Binding DataContext.LaunchPairedCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}"/>
                             <Button Style="{StaticResource Bam.SectionLink}" Content="批量关闭" Margin="{StaticResource Bam.Gap.Right}"

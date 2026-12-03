@@ -93,6 +93,20 @@ public sealed class OverviewStateTests : IDisposable
     }
 
     [Fact]
+    public async Task BatchSelectionSurvivesReload()
+    {
+        var store = new OverviewStateStore(StateFile);
+        var state = new OverviewState(store, await store.LoadAsync(Cancellation));
+
+        state.SetBatchSelection(new[] { ChannelId, ChannelId, MaaEndId });
+
+        await store.FlushAsync();
+        var reopened = new OverviewStateStore(StateFile);
+        Assert.Equal(new[] { ChannelId, MaaEndId },
+            new OverviewState(reopened, await reopened.LoadAsync(Cancellation)).BatchSelection);
+    }
+
+    [Fact]
     public async Task CorruptFileFallsBackToDefaults()
     {
         await File.WriteAllTextAsync(StateFile, "{ not json", Cancellation);
