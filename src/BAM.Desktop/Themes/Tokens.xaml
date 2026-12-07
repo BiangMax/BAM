@@ -10,6 +10,8 @@
     <sys:Double x:Key="Bam.RailThreshold">1050</sys:Double>
     <sys:Double x:Key="Bam.RailWidth">188</sys:Double>
     <sys:Double x:Key="Bam.RailCollapsedWidth">64</sys:Double>
+    <sys:Double x:Key="Bam.DefaultWindowWidth">1080</sys:Double>
+    <sys:Double x:Key="Bam.DefaultWindowHeight">760</sys:Double>
     <GridLength x:Key="Bam.TitleBarHeight">48</GridLength>
     <sys:Double x:Key="Bam.CardMinWidth">260</sys:Double>
     <sys:Double x:Key="Bam.ControlHeight">36</sys:Double>
