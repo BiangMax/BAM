@@ -54,9 +54,9 @@
                                 BorderBrush="{DynamicResource Bam.Border}" BorderThickness="1" CornerRadius="0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="84"/>
+                                    <ColumnDefinition Width="52"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="1.5*"/>
+                                    <ColumnDefinition Width="1.45*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
