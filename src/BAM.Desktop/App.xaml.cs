@@ -70,9 +70,11 @@ public partial class App : Application
 #endif
         var profile = verificationProfile ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BAM");
         var sessionOnly = elevated != false;
-        _settingsStore = new SettingsStore(demo is not null, Path.Combine(profile, "settings.json"), sessionOnly);
-        _orderStore = new ScriptOrderStore(Path.Combine(profile, "script-order.json"), sessionOnly || demo is not null);
-        _overviewStore = new OverviewStateStore(Path.Combine(profile, "overview-state.json"), sessionOnly || demo is not null);
+        // 界面偏好（设置、卡片顺序、窗口与界面记忆）以管理员身份运行时也照常持久化：
+        // 它们只影响本程序自己的展示，不写入系统或第三方。安装清单与新增日志仍受权限限制。
+        _settingsStore = new SettingsStore(demo is not null, Path.Combine(profile, "settings.json"));
+        _orderStore = new ScriptOrderStore(Path.Combine(profile, "script-order.json"), demo is not null);
+        _overviewStore = new OverviewStateStore(Path.Combine(profile, "overview-state.json"), demo is not null);
         var cancellation = _lifetime.Token;
         DesktopPreferences preferences;
         string? notice;
@@ -109,7 +111,7 @@ public partial class App : Application
             services.AddSingleton<IDesktopData, LiveDesktopData>();
         }
         if (demo is null && sessionOnly)
-            notice = string.Join(" ", new[] { notice, "当前权限下，设置、安装修改和新增日志仅保留在本次会话。" }
+            notice = string.Join(" ", new[] { notice, "当前权限下，安装修改和新增日志仅保留在本次会话。" }
                 .Where(value => value is not null));
         services.AddSingleton(scriptOrder);
         services.AddSingleton(overview);

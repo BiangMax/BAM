@@ -67,9 +67,9 @@ internal sealed partial class ShellViewModel : ObservableObject
     public bool IsDemo { get; }
     public string PermissionLabel => _settings.Elevated switch
     {
-        true => "管理员权限 · 仅会话保存",
+        true => "管理员权限 · 安装与日志仅会话保存",
         false => "普通权限",
-        null => "权限未知 · 仅会话保存"
+        null => "权限未知 · 安装与日志仅会话保存"
     };
     public string MonitoringStatus => IsDemo ? "合成采样" : _settings.CollectResources ? "本地进程监控" : "资源采样已暂停";
     public string? OperationNotice => _live?.Notice;
