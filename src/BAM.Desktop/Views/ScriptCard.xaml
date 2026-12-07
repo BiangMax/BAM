@@ -29,7 +29,7 @@
             </Grid>
 
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Bam.PanelEdge}"
-                    Margin="{StaticResource Bam.Before.Small}" Padding="0,8,0,0">
+                    Margin="{StaticResource Bam.Before.Small}" Padding="0,6,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -50,50 +50,71 @@
                                 </Style.Triggers>
                             </Style>
                         </Grid.Style>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="56"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="1.5*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource Bam.FieldLabel}"/>
-                        <TextBlock Grid.Column="2" Text="内存占用" Style="{StaticResource Bam.FieldLabel}" ToolTip="以私有工作集计量。"/>
-                        <TextBlock Grid.Column="3" Text="运行时长" Style="{StaticResource Bam.FieldLabel}"/>
-                        <TextBlock Grid.Row="1" Text="脚本" Style="{StaticResource Bam.Caption}" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Cpu}" Style="{StaticResource Bam.Value}" ToolTip="{Binding CpuHint}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Memory}" Style="{StaticResource Bam.Value}" ToolTip="{Binding MemoryHint}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Uptime}" Style="{StaticResource Bam.Value}" ToolTip="{Binding UptimeHint}"/>
+                        <Border Padding="8,4" Background="{DynamicResource Bam.Inset}"
+                                BorderBrush="{DynamicResource Bam.Border}" BorderThickness="1" CornerRadius="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="84"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="1.5*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
 
-                        <Button Grid.Row="2" Style="{StaticResource Bam.QuietButton}"
-                                HorizontalAlignment="Left" MinHeight="20" Padding="0"
-                                Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"
-                                AutomationProperties.AutomationId="ScriptEmulatorMonitoring" AutomationProperties.Name="{Binding Script.EmulatorUsageLabel}"
-                                ToolTip="{Binding Script.EmulatorUsageHint}" AutomationProperties.HelpText="{Binding Script.EmulatorUsageHint}"
-                                Command="{Binding DataContext.EditEmulatorMonitoringCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}"
-                                CommandParameter="{Binding Script}">
-                            <TextBlock Text="模拟器" Style="{StaticResource Bam.Caption}"/>
-                        </Button>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding EmulatorCpu}" Style="{StaticResource Bam.Value}" VerticalAlignment="Center"
-                                   Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding EmulatorMemory}" Style="{StaticResource Bam.Value}" VerticalAlignment="Center"
-                                   Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
+                                <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource Bam.FieldLabel}" TextAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="内存占用" Style="{StaticResource Bam.FieldLabel}" TextAlignment="Center" ToolTip="以私有工作集计量。"/>
+                                <TextBlock Grid.Column="3" Text="运行时长" Style="{StaticResource Bam.FieldLabel}" TextAlignment="Center"/>
 
-                        <Border Grid.Row="3" Grid.ColumnSpan="4" Background="{DynamicResource Bam.Inset}"
-                                CornerRadius="{StaticResource Bam.Corner.Small}"
-                                Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
-                        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Margin="4,0,0,0" Text="内存合计" Style="{StaticResource Bam.Caption}" VerticalAlignment="Center"
-                                   Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Text="{Binding CombinedMemory}" Style="{StaticResource Bam.Value}"
-                                   AutomationProperties.Name="{Binding CombinedMemory, StringFormat='内存合计 {0}'}"
-                                   AutomationProperties.AutomationId="ScriptCombinedMemory"
-                                   ToolTip="脚本与对应模拟器的私有工作集合计。样本不足时显示短横线。"
-                                   Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
+                                <Border Grid.Row="1" Grid.ColumnSpan="4" Height="1" Margin="0,3"
+                                        Background="{DynamicResource Bam.PanelEdge}"/>
+
+                                <TextBlock Grid.Row="2" Text="脚本" Style="{StaticResource Bam.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Cpu}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding CpuHint}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Memory}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding MemoryHint}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding Uptime}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding UptimeHint}"/>
+
+                                <Border Grid.Row="3" Grid.ColumnSpan="4" Height="1" Margin="0,5"
+                                        Background="{DynamicResource Bam.PanelEdge}"
+                                        Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
+
+                                <Button Grid.Row="4" Style="{StaticResource Bam.QuietButton}"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center" MinHeight="20" Padding="0"
+                                        Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"
+                                        AutomationProperties.AutomationId="ScriptEmulatorMonitoring" AutomationProperties.Name="{Binding Script.EmulatorUsageLabel}"
+                                        ToolTip="{Binding Script.EmulatorUsageHint}" AutomationProperties.HelpText="{Binding Script.EmulatorUsageHint}"
+                                        Command="{Binding DataContext.EditEmulatorMonitoringCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}"
+                                        CommandParameter="{Binding Script}">
+                                    <TextBlock Text="模拟器" Style="{StaticResource Bam.Caption}"/>
+                                </Button>
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding EmulatorCpu}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
+                                <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding EmulatorMemory}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
+
+                                <Border Grid.Row="5" Grid.ColumnSpan="4" MinHeight="26" Margin="0,6,0,0" Padding="0"
+                                        Background="{DynamicResource Bam.Surface}"
+                                        BorderBrush="{DynamicResource Bam.PanelEdge}" BorderThickness="1" CornerRadius="0"
+                                        Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
+                                <StackPanel Grid.Row="5" Grid.ColumnSpan="4" Orientation="Horizontal"
+                                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="48,6,0,0"
+                                            Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}">
+                                    <TextBlock Text="内存合计" Style="{StaticResource Bam.Caption}" VerticalAlignment="Center"/>
+                                    <Border Width="1" Background="{DynamicResource Bam.Border}" Margin="8,1"/>
+                                    <TextBlock Text="{Binding CombinedMemory}" Style="{StaticResource Bam.Value}" MinWidth="72" TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               AutomationProperties.Name="{Binding CombinedMemory, StringFormat='内存合计 {0}'}"
+                                               AutomationProperties.AutomationId="ScriptCombinedMemory"
+                                               ToolTip="脚本与对应模拟器的私有工作集合计。样本不足时显示短横线。"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
 
                     <Grid>

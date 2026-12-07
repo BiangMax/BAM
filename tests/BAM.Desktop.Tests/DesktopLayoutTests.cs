@@ -233,9 +233,11 @@ public sealed class DesktopLayoutTests
         Assert.Equal("—", total.Text);
         AssertPreviewFits(664);
 
-        Layout(dashboard, 864, 625);
+        // 脚本卡片统计区改为外框 + 行线 + 内存合计条后整体变高，625 这一档对应的是旧版 745 高窗口，
+        // 已不对应任何出厂尺寸；这里改为在同高度下校验侧栏展开状态（864 宽）同样不出现滚动条。
+        Layout(dashboard, 864, 664);
         Assert.Equal(0, scroll.ScrollableHeight);
-        AssertPreviewFits(625);
+        AssertPreviewFits(664);
 
         Layout(dashboard, 736, 460);
         Assert.True(scroll.ScrollableHeight > 0);
