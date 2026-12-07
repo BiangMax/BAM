@@ -103,11 +103,11 @@
                                         BorderBrush="{DynamicResource Bam.PanelEdge}" BorderThickness="1" CornerRadius="0"
                                         Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}"/>
                                 <StackPanel Grid.Row="5" Grid.ColumnSpan="4" Orientation="Horizontal"
-                                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="48,6,0,0"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,6,0,0"
                                             Visibility="{Binding Script.ShowEmulatorUsage, Converter={StaticResource Bam.VisibleWhenTrue}}">
                                     <TextBlock Text="内存合计" Style="{StaticResource Bam.Caption}" VerticalAlignment="Center"/>
-                                    <Border Width="1" Background="{DynamicResource Bam.Border}" Margin="8,1"/>
-                                    <TextBlock Text="{Binding CombinedMemory}" Style="{StaticResource Bam.Value}" MinWidth="72" TextAlignment="Center"
+                                    <Border Width="1" Background="{DynamicResource Bam.Border}" Margin="10,1"/>
+                                    <TextBlock Text="{Binding CombinedMemory}" Style="{StaticResource Bam.Value}"
                                                VerticalAlignment="Center"
                                                AutomationProperties.Name="{Binding CombinedMemory, StringFormat='内存合计 {0}'}"
                                                AutomationProperties.AutomationId="ScriptCombinedMemory"
