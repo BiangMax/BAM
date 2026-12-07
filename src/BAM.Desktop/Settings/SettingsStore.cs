@@ -8,7 +8,7 @@ internal enum ThemeChoice { Dark, Light, System }
 internal sealed record DesktopPreferences(
     int SchemaVersion = 1, ThemeChoice Theme = ThemeChoice.Dark, bool ReduceMotion = false,
     bool CloseToTray = false, bool TrayIntroSeen = false, bool CollectResources = true,
-    int BatchIntervalSeconds = 0);
+    int BatchIntervalSeconds = 0, bool RememberWindowSize = true);
 
 internal sealed class SettingsStore(bool isDemo, string? file = null, bool sessionOnly = false)
 {

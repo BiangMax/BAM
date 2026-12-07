@@ -27,6 +27,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _reduceMotion;
     [ObservableProperty] private bool _closeToTray;
     [ObservableProperty] private bool _collectResources;
+    [ObservableProperty] private bool _rememberWindowSize;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(BatchIntervalLabel))] private int _batchIntervalSeconds;
     [ObservableProperty] private string? _notice;
     [ObservableProperty] private string? _linkNotice;
@@ -41,6 +42,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         _reduceMotion = preferences.ReduceMotion;
         _closeToTray = preferences.CloseToTray;
         _collectResources = preferences.CollectResources;
+        _rememberWindowSize = preferences.RememberWindowSize;
         _batchIntervalSeconds = NearestInterval(preferences.BatchIntervalSeconds);
         CanCollectResources = canCollectResources;
         Elevated = elevated;
@@ -77,10 +79,12 @@ internal sealed partial class SettingsViewModel : ObservableObject
     partial void OnReduceMotionChanged(bool value) => Save();
     partial void OnCloseToTrayChanged(bool value) => Save();
     partial void OnCollectResourcesChanged(bool value) => Save();
+    partial void OnRememberWindowSizeChanged(bool value) => Save();
     partial void OnBatchIntervalSecondsChanged(int value) => Save();
 
     private void Save() => _ = SaveAsync(++_saveRevision,
-        new(1, Theme, ReduceMotion, CloseToTray, _trayIntroSeen, CollectResources, BatchIntervalSeconds));
+        new(1, Theme, ReduceMotion, CloseToTray, _trayIntroSeen, CollectResources, BatchIntervalSeconds,
+            RememberWindowSize));
 
     private async Task SaveAsync(int revision, DesktopPreferences settings)
     {

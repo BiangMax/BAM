@@ -54,6 +54,18 @@
                                 </StackPanel>
                             </DockPanel>
                         </Border>
+                        <Border Style="{StaticResource Bam.SettingsRow}" Padding="0,8,0,0">
+                            <DockPanel>
+                                <ToggleButton Style="{StaticResource Bam.Switch}" DockPanel.Dock="Right" IsChecked="{Binding RememberWindowSize}"
+                                              VerticalAlignment="Center" AutomationProperties.Name="记住窗口大小"
+                                              AutomationProperties.AutomationId="RememberWindowSize"/>
+                                <StackPanel>
+                                    <TextBlock Text="记住窗口大小" Style="{StaticResource Bam.Value}" Margin="{StaticResource Bam.After.Small}"/>
+                                    <TextBlock Text="下次启动沿用上次关闭时的窗口大小和最大化状态。关闭后每次按默认大小显示。"
+                                               Style="{StaticResource Bam.Caption}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

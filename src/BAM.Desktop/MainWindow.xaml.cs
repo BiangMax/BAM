@@ -49,7 +49,8 @@ public partial class MainWindow : FluentWindow
         _state = state;
         InitializeComponent();
         // 恢复上次的窗口尺寸；最大化留到 OnSourceInitialized，等尺寸被工作区夹取之后再设。
-        if (state?.WindowWidth is { } width && state.WindowHeight is { } height)
+        // 关闭「记住窗口大小」时忽略已存尺寸，直接使用 XAML 中的默认大小。
+        if (_settings.RememberWindowSize && state?.WindowWidth is { } width && state.WindowHeight is { } height)
         {
             Width = width;
             Height = height;
@@ -66,15 +67,12 @@ public partial class MainWindow : FluentWindow
         _windowSource?.AddHook(ShowKeyboardSystemMenu);
         _theme.Attach(this);
 
-        var area = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var width = area.Width / dpi.DpiScaleX;
-        var height = area.Height / dpi.DpiScaleY;
-        MinWidth = Math.Min(MinWidth, width);
-        MinHeight = Math.Min(MinHeight, height);
-        Width = Math.Min(Width, width);
-        Height = Math.Min(Height, height);
-        if (_state?.WindowMaximized == true) WindowState = WindowState.Maximized;
+        var (areaWidth, areaHeight) = WorkingAreaSize();
+        MinWidth = Math.Min(MinWidth, areaWidth);
+        MinHeight = Math.Min(MinHeight, areaHeight);
+        Width = Math.Min(Width, areaWidth);
+        Height = Math.Min(Height, areaHeight);
+        if (_settings.RememberWindowSize && _state?.WindowMaximized == true) WindowState = WindowState.Maximized;
         _tray = new TrayIcon(Restore, OpenOverview, ExitFromTray, _shell.MonitoringStatus);
         if (_live is not null) _live.BatchCompleted += ShowBatchResult;
 #if BAM_DEMO || BAM_VERIFICATION
@@ -170,7 +168,7 @@ public partial class MainWindow : FluentWindow
     /// <summary>记住窗口尺寸与最大化状态。收起到托盘和真正退出都会走到这里。</summary>
     private void RememberWindow()
     {
-        if (_state is not { } state) return;
+        if (!_settings.RememberWindowSize || _state is not { } state) return;
         var bounds = WindowState == WindowState.Normal
             ? new Rect(Left, Top, ActualWidth, ActualHeight)
             : RestoreBounds;
@@ -179,8 +177,37 @@ public partial class MainWindow : FluentWindow
             WindowState == WindowState.Minimized ? state.WindowMaximized : WindowState == WindowState.Maximized);
     }
 
+    /// <summary>按当前 DPI 换算的工作区逻辑尺寸。窗口句柄未就绪时退回主屏。</summary>
+    private (double Width, double Height) WorkingAreaSize()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        var area = handle == IntPtr.Zero || System.Windows.Forms.Screen.FromHandle(handle) is not { } screen
+            ? System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea
+            : screen.WorkingArea;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        return (area.Width / dpi.DpiScaleX, area.Height / dpi.DpiScaleY);
+    }
+
+    /// <summary>关闭「记住窗口大小」时立刻回到默认大小，并同步记录，之后重新开启从这个尺寸起步。</summary>
+    private void ResetWindowSize()
+    {
+        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+        var (areaWidth, areaHeight) = WorkingAreaSize();
+        var width = Math.Min((double)FindResource("Bam.DefaultWindowWidth"), areaWidth);
+        var height = Math.Min((double)FindResource("Bam.DefaultWindowHeight"), areaHeight);
+        Width = width;
+        Height = height;
+        _state?.SetWindowSize(Math.Round(width), Math.Round(height), false);
+    }
+
     private void SettingsChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName == nameof(SettingsViewModel.RememberWindowSize))
+        {
+            if (!_settings.RememberWindowSize) ResetWindowSize();
+            return;
+        }
+
         if (args.PropertyName != nameof(SettingsViewModel.CollectResources)) return;
         ConfigureMonitoring();
         _tray?.SetStatus(_shell.MonitoringStatus);

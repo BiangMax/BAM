@@ -65,5 +65,17 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(0, (await store.LoadAsync(Cancellation)).Preferences.BatchIntervalSeconds);
     }
 
+    [Fact]
+    public async Task RememberWindowSizeDefaultsToTrueAndRoundTrips()
+    {
+        // 旧配置文件没有该字段时应保持原有行为（记住窗口大小）。
+        await File.WriteAllTextAsync(SettingsFile, """{"SchemaVersion":1,"Theme":0}""", Cancellation);
+        var store = new SettingsStore(false, SettingsFile);
+        Assert.True((await store.LoadAsync(Cancellation)).Preferences.RememberWindowSize);
+
+        Assert.Null(await store.QueueSave(new DesktopPreferences(RememberWindowSize: false)));
+        Assert.False((await store.LoadAsync(Cancellation)).Preferences.RememberWindowSize);
+    }
+
     public void Dispose() => _directory.Delete(recursive: true);
 }
