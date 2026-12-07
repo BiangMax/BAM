@@ -78,7 +78,11 @@
                                 <TextBlock Grid.Row="2" Text="脚本" Style="{StaticResource Bam.Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Cpu}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding CpuHint}"/>
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Memory}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding MemoryHint}"/>
-                                <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding Uptime}" Style="{StaticResource Bam.Value}" TextAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding UptimeHint}"/>
+                                <StackPanel Grid.Row="2" Grid.Column="3" Orientation="Horizontal"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding UptimeHint}">
+                                    <TextBlock Text="{Binding Uptime}" Style="{StaticResource Bam.Value}" MinWidth="36" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding UptimeUnit}" Style="{StaticResource Bam.Caption}" FontSize="9" Margin="1,1,0,0" VerticalAlignment="Top"/>
+                                </StackPanel>
 
                                 <Border Grid.Row="3" Grid.ColumnSpan="4" Height="1" Margin="0,5"
                                         Background="{DynamicResource Bam.PanelEdge}"

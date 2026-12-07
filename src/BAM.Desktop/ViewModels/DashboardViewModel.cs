@@ -260,6 +260,15 @@ internal sealed partial class DashboardViewModel : ObservableObject
 
     internal static string Format(double? value, string format, string unit)
         => value is double number ? $"{number.ToString(format)}{unit}" : "—";
+
+    /// <summary>
+    /// 运行时长按「数值 + 单位角标」返回：不足 1 小时显示 分:秒（角标 m），满 1 小时显示 时:分（角标 h）。
+    /// 卡片列宽只有几十像素，去掉恒为 0 的前导位，让数值本身可读。
+    /// </summary>
+    internal static (string Value, string Unit) FormatUptime(TimeSpan uptime)
+        => uptime >= TimeSpan.FromHours(1)
+            ? ($"{(int)uptime.TotalHours}:{uptime.Minutes:00}", "h")
+            : ($"{uptime.Minutes:00}:{uptime.Seconds:00}", "m");
 }
 
 internal sealed partial class ScriptCardViewModel(ScriptItem script) : ObservableObject
@@ -279,6 +288,8 @@ internal sealed partial class ScriptCardViewModel(ScriptItem script) : Observabl
     [ObservableProperty, NotifyPropertyChangedFor(nameof(MemoryHint))] private string _memory = "—";
     [ObservableProperty] private string _combinedMemory = "—";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(UptimeHint))] private string _uptime = "—";
+    /// <summary>运行时长单位角标：m（分:秒）或 h（时:分），无采样时为空。</summary>
+    [ObservableProperty] private string _uptimeUnit = string.Empty;
     private string MissingValueHint => Script.Process == ProcessState.Stopped ? "软件已停止" : "暂无采样";
     public string? CpuHint => Cpu == "—" ? MissingValueHint : null;
     public string? MemoryHint => Memory == "—" ? MissingValueHint : null;
@@ -292,7 +303,15 @@ internal sealed partial class ScriptCardViewModel(ScriptItem script) : Observabl
         Memory = DashboardViewModel.Format(usage?.MemoryMiB, "0", " MiB");
         var scriptMemory = usage?.MemoryMiB ?? (Script.Process == ProcessState.Stopped ? 0d : (double?)null);
         CombinedMemory = DashboardViewModel.Format(scriptMemory + Script.EmulatorUsage?.PrivateWorkingSetMiB, "0", " MiB");
-        Uptime = usage?.Uptime is { } uptime ? $"{(int)uptime.TotalHours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}" : "—";
+        if (usage?.Uptime is { } uptime)
+        {
+            (Uptime, UptimeUnit) = DashboardViewModel.FormatUptime(uptime);
+        }
+        else
+        {
+            Uptime = "—";
+            UptimeUnit = string.Empty;
+        }
     }
 }
 
